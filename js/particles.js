@@ -144,23 +144,20 @@ function createButterfly(c1, c2, seed) {
 }
 
 export function createGardenAtmosphere(scene) {
-  // 1) 14 فراشة ملونة (10 فوق أرجاء الحديقة + 4 تحلّق في ممر الورود الجنوبي)
+  // 1) 12 فراشة ملونة تطير بتناغم فوق أرجاء الحديقة والبيوت الخيالية
   const bDefs = [
-    ['#ff7ab3', '#ffd6e8', 0.4, 2.5, 4.2, 0.48, -2.5],
-    ['#ffd84d', '#fff4ba', 1.8, 2.9, 5.1, 0.44, 3.2],
-    ['#b882f5', '#f2e4ff', 3.1, 2.4, 4.8, 0.42, -5.5],
-    ['#ff9eb8', '#fff4f8', 4.4, 3.0, 3.8, 0.5, 5.8],
-    ['#ffe066', '#fff9d6', 5.7, 2.7, 5.6, 0.46, 0.5],
-    ['#d494f7', '#fae8ff', 2.6, 3.2, 4.6, 0.4, -7.2],
+    ['#ff7ab3', '#ffd6e8', 0.4, 2.5, 4.6, 0.48, -2.5],
+    ['#ffd84d', '#fff4ba', 1.8, 2.9, 5.4, 0.44, 3.2],
+    ['#b882f5', '#f2e4ff', 3.1, 2.4, 5.0, 0.42, -5.5],
+    ['#ff9eb8', '#fff4f8', 4.4, 3.1, 4.2, 0.5, 5.8],
+    ['#ffe066', '#fff9d6', 5.7, 2.7, 6.0, 0.46, 0.5],
+    ['#d494f7', '#fae8ff', 2.6, 3.2, 5.0, 0.4, -7.2],
     ['#ffa3b5', '#ffece8', 1.1, 2.6, 4.4, 0.52, -0.8],
-    ['#b8c9ff', '#eef2ff', 3.9, 2.8, 5.0, 0.45, 2.1],
-    ['#ff88bb', '#ffe6f0', 0.9, 2.7, 4.0, 0.47, 6.4],
-    ['#ffd154', '#fff5c8', 2.2, 3.1, 5.4, 0.41, -4.1],
-    // فراشات ممر الورود أثناء الدخول السينمائي
-    ['#ff7fb4', '#ffe2ef', 0.6, 1.9, 1.8, 0.65, 16.5],
-    ['#c58df5', '#f3e5ff', 2.1, 2.4, 1.7, 0.58, 14.2],
-    ['#ffd960', '#fff6cc', 3.8, 1.75, 1.9, 0.62, 12.6],
-    ['#a3e4d7', '#e6fff9', 5.0, 2.2, 1.65, 0.56, 15.1],
+    ['#b8c9ff', '#eef2ff', 3.9, 2.8, 5.2, 0.45, 2.1],
+    ['#ff88bb', '#ffe6f0', 0.9, 2.7, 4.4, 0.47, 6.4],
+    ['#ffd154', '#fff5c8', 2.2, 3.1, 5.8, 0.41, -4.1],
+    ['#a3e4d7', '#e6fff9', 4.9, 3.4, 6.4, 0.39, -2.0],
+    ['#ff90c0', '#ffe8f2', 1.5, 3.6, 5.6, 0.43, 4.4],
   ];
   const butterflies = bDefs.map(([c1, c2, seed, baseY, rx, speed, cz]) => {
     const bf = createButterfly(c1, c2, seed);
@@ -168,15 +165,14 @@ export function createGardenAtmosphere(scene) {
     return { ...bf, baseY, rx, speed, cz };
   });
 
-  // 2) 130 لمعة ضوئية دافئة موزعة على الحديقة وممر الدخول
-  const spCount = 130;
+  // 2) 120 لمعة ضوئية دافئة موزعة بتوازن على مساحة الحديقة
+  const spCount = 120;
   const spPos = new Float32Array(spCount * 3);
   const spMeta = [];
   for (let i = 0; i < spCount; i += 1) {
-    const inCorridor = i >= 108;
-    const x = inCorridor ? (Math.random() - 0.5) * 6.4 : (Math.random() - 0.5) * 21;
-    const y = inCorridor ? 0.9 + Math.random() * 3.0 : 1.0 + Math.random() * 4.5;
-    const z = inCorridor ? 10.5 + Math.random() * 10.5 : (Math.random() - 0.5) * 20;
+    const x = (Math.random() - 0.5) * 24;
+    const y = 1.0 + Math.random() * 5.2;
+    const z = (Math.random() - 0.5) * 22;
     spPos[i * 3] = x;
     spPos[i * 3 + 1] = y;
     spPos[i * 3 + 2] = z;
@@ -194,14 +190,14 @@ export function createGardenAtmosphere(scene) {
   });
   scene.add(new THREE.Points(spGeo, spMat));
 
-  // 3) 40 نجمة مضيئة متلألئة فوق الخلفية الاحتفالية والعجلة والدوامة
-  const starCount = 40;
+  // 3) 32 نجمة مضيئة ناعمة فوق التلال والبيوت الخيالية
+  const starCount = 32;
   const starPos = new Float32Array(starCount * 3);
   const starMeta = [];
   for (let i = 0; i < starCount; i += 1) {
-    const x = (Math.random() - 0.5) * 32;
-    const y = 3.8 + Math.random() * 8.5;
-    const z = -16.5 + Math.random() * 20;
+    const x = (Math.random() - 0.5) * 28;
+    const y = 4.2 + Math.random() * 7.5;
+    const z = -15.5 + Math.random() * 22;
     starPos[i * 3] = x;
     starPos[i * 3 + 1] = y;
     starPos[i * 3 + 2] = z;
@@ -211,15 +207,15 @@ export function createGardenAtmosphere(scene) {
   starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
   const starMat = new THREE.PointsMaterial({
     map: createStarSpriteTexture(),
-    size: 0.56,
+    size: 0.52,
     transparent: true,
-    opacity: 0.85,
+    opacity: 0.75,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
   scene.add(new THREE.Points(starGeo, starMat));
 
-  // 4) 80 بتلة ملونة متطايرة بلطف (تشمل ممر الورود الجنوبي z حتى +20.5)
+  // 4) 65 بتلة ملونة متطايرة بلطف عبر الحديقة
   const petalTextures = [
     createPetalSpriteTexture('#fff5f9', '#f68db8'),
     createPetalSpriteTexture('#fffdf0', '#ffd859'),
@@ -229,19 +225,18 @@ export function createGardenAtmosphere(scene) {
   const pMats = petalTextures.map((tex) => new THREE.MeshBasicMaterial({
     map: tex,
     transparent: true,
-    opacity: 0.9,
+    opacity: 0.88,
     side: THREE.DoubleSide,
     depthWrite: false,
   }));
   const pGeo = new THREE.PlaneGeometry(0.22, 0.22);
   const fallingPetals = [];
-  for (let i = 0; i < 80; i += 1) {
-    const inCorridor = i >= 60;
+  for (let i = 0; i < 65; i += 1) {
     const m = new THREE.Mesh(pGeo, pMats[i % pMats.length]);
     m.position.set(
-      inCorridor ? (Math.random() - 0.5) * 6.5 : (Math.random() - 0.5) * 20,
-      0.8 + Math.random() * 6.5,
-      inCorridor ? 10.5 + Math.random() * 10.0 : (Math.random() - 0.5) * 20
+      (Math.random() - 0.5) * 22,
+      0.8 + Math.random() * 6.8,
+      (Math.random() - 0.5) * 22
     );
     m.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
     scene.add(m);

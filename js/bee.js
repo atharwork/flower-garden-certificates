@@ -292,13 +292,13 @@ export function createBeeGuide(scene) {
   );
   scene.add(trailPoints);
 
-  // حركة النحلة عبر ممر الورود ثم الحديقة
-  const currentPos = new THREE.Vector3(0.45, 2.05, 14.6);
-  const targetPos = new THREE.Vector3(0.45, 2.05, 14.6);
-  const lookTarget = new THREE.Vector3(0, 2.1, 19.3);
+  // حركة النحلة بجانب زهرة الدخول ثم مرافقة الطالبة بين الأزهار دون حجب الأسماء
+  const currentPos = new THREE.Vector3(3.15, 5.0, 3.25);
+  const targetPos = new THREE.Vector3(3.15, 5.0, 3.25);
+  const lookTarget = new THREE.Vector3(0, 2.5, 3.3);
   group.position.copy(currentPos);
 
-  let mode = 'intro-corridor'; // intro-corridor | lead-in | patrol | focus
+  let mode = 'portal-hover'; // portal-hover | portal-lead | patrol | focus
   let patrolTimer = 0;
   let patrolIndex = 0;
   let spawnTimer = 0;
@@ -309,32 +309,40 @@ export function createBeeGuide(scene) {
   function setMode(nextMode, dest = null) {
     mode = nextMode;
     if (dest) targetPos.copy(dest);
-    if (nextMode === 'patrol') patrolTimer = 0.2;
+    if (nextMode === 'patrol') patrolTimer = 0.25;
   }
 
   function flyToFlower(worldPos) {
     mode = 'focus';
-    targetPos.copy(worldPos).add(new THREE.Vector3(1.55, 1.85, 0.35));
+    targetPos.copy(worldPos).add(new THREE.Vector3(1.65, 1.95, 0.35));
     lookTarget.copy(worldPos);
   }
 
   function update(time, dt, activeGladeFlowers = [], cameraPos = null) {
     const clampDt = Math.min(dt, 0.05);
 
-    if (mode === 'intro-corridor') {
-      targetPos.set(0.38 + Math.sin(time * 0.9) * 0.36, 2.12 + Math.cos(time * 1.1) * 0.14, 14.5 + Math.sin(time * 0.65) * 0.35);
+    if (mode === 'portal-hover') {
+      targetPos.set(3.2 + Math.sin(time * 0.95) * 0.4, 5.05 + Math.cos(time * 1.15) * 0.22, 3.25 + Math.sin(time * 0.7) * 0.28);
     } else if (mode === 'patrol' && activeGladeFlowers.length > 0) {
       patrolTimer -= clampDt;
       if (patrolTimer <= 0) {
-        patrolIndex = (patrolIndex + 3) % activeGladeFlowers.length;
-        const fp = activeGladeFlowers[patrolIndex];
-        const sideSign = patrolIndex % 2 === 0 ? 0.9 : -0.9;
-        targetPos.set(fp.x + sideSign, fp.y + 1.45, fp.z + 0.55);
+        let picked = null;
+        for (let attempt = 0; attempt < activeGladeFlowers.length; attempt += 1) {
+          patrolIndex = (patrolIndex + 3) % activeGladeFlowers.length;
+          const cand = activeGladeFlowers[patrolIndex];
+          if (!cameraPos || cand.distanceTo(cameraPos) >= 9.0) {
+            picked = cand;
+            break;
+          }
+        }
+        const fp = picked || activeGladeFlowers[patrolIndex % activeGladeFlowers.length];
+        const sideSign = fp.x > 0 ? -1.45 : 1.45;
+        targetPos.set(fp.x + sideSign, fp.y + 1.95, fp.z + 0.4);
         patrolTimer = 3.2 + Math.random() * 1.4;
       }
     }
 
-    const spd = mode === 'focus' ? 4.0 : mode === 'lead-in' ? 3.2 : mode === 'intro-corridor' ? 2.8 : 1.9;
+    const spd = mode === 'focus' ? 4.2 : mode === 'portal-lead' ? 3.5 : mode === 'portal-hover' ? 2.8 : 1.95;
     const prevX = currentPos.x;
     const prevZ = currentPos.z;
     currentPos.lerp(targetPos, Math.min(1, clampDt * spd));
@@ -346,14 +354,14 @@ export function createBeeGuide(scene) {
     const dx = currentPos.x - prevX;
     const dz = currentPos.z - prevZ;
     let desiredLook;
-    if (mode === 'intro-corridor') {
-      desiredLook = cameraPos ? cameraPos.clone() : new THREE.Vector3(0, 2.2, 19.3);
-    } else if (mode === 'lead-in') {
-      desiredLook = new THREE.Vector3(0, 2.5, currentPos.z - 5.0);
+    if (mode === 'portal-hover') {
+      desiredLook = cameraPos ? lookTarget.clone().lerp(cameraPos, 0.55) : lookTarget;
+    } else if (mode === 'portal-lead') {
+      desiredLook = new THREE.Vector3(0, 2.2, currentPos.z - 5.5);
     } else if (mode === 'focus') {
       desiredLook = cameraPos ? lookTarget.clone().lerp(cameraPos, 0.45) : lookTarget;
     } else if (cameraPos) {
-      desiredLook = cameraPos.clone().lerp(targetPos, 0.22);
+      desiredLook = cameraPos.clone().lerp(targetPos, 0.24);
     } else {
       desiredLook = new THREE.Vector3(0, 2.2, 8);
     }

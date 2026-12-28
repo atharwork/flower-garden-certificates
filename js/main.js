@@ -1,15 +1,16 @@
 /**
- * المنسق الرئيسي لتجربة الحديقة ثلاثية الأبعاد (v4):
- * - دخول سينمائي عبر ممر الورود (Dolly Forward → Bee Lead-In → Crane Reveal)
- * - تبديل سلس بين منظور «من أعلى» (Aerial 3/4) ومنظور «بين الورود» (Walk)
- * - تحكم ناعم بالسحب والتقريب/الإبعاد والنظرة الشاملة
- * - موسيقى ربيعية مرحة اختيارية لا تعمل تلقائيًا قبل تفاعل المستخدم
- * - شهادة A4 أفقية رسمية بدقة 300 DPI (3508×2480) + PNG + PDF + واتساب
+ * المنسق الرئيسي لتجربة الحديقة التفاعلية السينمائية (v5):
+ * 1) افتتاحة جوية مرتفعة جدًا (Isometric / Aerial) تُظهر كامل الحديقة والبيوت الخيالية وزهرة الدخول الكبرى
+ * 2) الضغط على «زهرة الدخول» («ابدئي رحلتك») يُفتّح بتلاتها وتخرج 12 فراشة مضيئة وتعبر الكاميرا عبر قلبها!
+ * 3) انتقال سينمائي سلس إلى منظور منخفض مائل يكشف الورود والبيوت الخيالية مع حركة تنفس حية هادئة
+ * 4) أسماء الطالبات تظهر عند الاقتراب في المنظور المنخفض المائل دون أي تداخل + بحث مباشر + تبديل «من أعلى» ⇄ «بين الورود»
+ * 5) جميع الوظائف محفوظة بالكامل: 29 طالبة بدون «شهد بندر»، الشهادة 300 DPI بدون ألقاب، PNG/PDF/واتساب، والموسيقى
  */
 import * as THREE from '../assets/vendor/three.module.js';
 import { GARDEN_CONFIG, resolveStudents, normalizeArabic } from '../data/garden-config.js';
 import { createGardenEnvironment } from './scene.js';
 import { createFlowerGarden } from './flowers.js';
+import { createEntryPortalFlower } from './portal.js';
 import { createBeeGuide } from './bee.js';
 import { createGardenAtmosphere } from './particles.js';
 import { GardenAudio } from './audio.js';
@@ -35,8 +36,9 @@ const viewModeLabel = document.getElementById('view-mode-label');
 const zoomInBtn = document.getElementById('zoom-in-btn');
 const zoomOutBtn = document.getElementById('zoom-out-btn');
 const zoomResetBtn = document.getElementById('zoom-reset-btn');
-const introOverlay = document.getElementById('intro-overlay');
-const enterGardenBtn = document.getElementById('enter-garden-btn');
+const portalOverlay = document.getElementById('portal-overlay');
+const portalCtaBtn = document.getElementById('portal-cta-btn');
+const portalGlowVeil = document.getElementById('portal-glow-veil');
 const skipIntroBtn = document.getElementById('skip-intro-btn');
 const gardenHint = document.getElementById('garden-hint');
 const searchPillBtn = document.getElementById('search-pill-btn');
@@ -62,11 +64,11 @@ const shareWaText = document.getElementById('share-wa-text');
 const closeCertBtn = document.getElementById('close-cert-btn');
 const toastEl = document.getElementById('toast');
 
-// تعبئة النصوص من ملف الإعدادات
+// تعبئة النصوص من ملف البيانات
 document.title = GARDEN_CONFIG.pageTitle;
 document.getElementById('intro-title').textContent = GARDEN_CONFIG.intro.greetingTitle;
 document.getElementById('intro-body').textContent = GARDEN_CONFIG.intro.greetingBody;
-document.getElementById('enter-btn-text').textContent = GARDEN_CONFIG.intro.enterButton;
+document.getElementById('portal-cta-text').textContent = GARDEN_CONFIG.intro.enterButton;
 skipIntroBtn.textContent = GARDEN_CONFIG.intro.skipButton;
 document.getElementById('garden-hint-text').textContent = GARDEN_CONFIG.intro.hintText;
 document.getElementById('search-pill-label').textContent = GARDEN_CONFIG.search.openLabel;
@@ -94,14 +96,15 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 180);
+const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 200);
 
 const environment = createGardenEnvironment(scene);
 const garden = createFlowerGarden(scene, students);
+const portal = createEntryPortalFlower(scene);
 const bee = createBeeGuide(scene);
 const atmosphere = createGardenAtmosphere(scene);
 
-// إنشاء أزرار أسماء الطالبات فوق الأزهار (ديناميكي من بيانات الحديقة)
+// أزرار أسماء الطالبات فوق الأزهار
 const labelElements = new Map();
 garden.flowers.forEach((f) => {
   const btn = document.createElement('button');
@@ -113,7 +116,7 @@ garden.flowers.forEach((f) => {
   btn.setAttribute('aria-label', `اضغطي على زهرة ${f.student.name}`);
 
   btn.addEventListener('pointerenter', () => {
-    if (!state.selectedStudent && !state.inIntro && !state.entryActive) garden.setHovered(f.id);
+    if (!state.selectedStudent && state.phase === 'explore') garden.setHovered(f.id);
   });
   btn.addEventListener('pointerleave', () => {
     if (!state.selectedStudent) garden.setHovered(null);
@@ -128,25 +131,24 @@ garden.flowers.forEach((f) => {
 });
 
 const state = {
-  inIntro: true,
-  entryActive: false,
-  entryProgress: 0,
-  entryDuration: 3.2,
-  viewMode: 'aerial', // aerial | walk
+  phase: 'portal', // portal | entering | explore
+  enterProgress: 0,
+  enterDuration: 4.2,
+  viewMode: 'garden', // garden (low tilted cinematic) | aerial (elevated isometric)
   selectedStudent: null,
   isPortrait: window.innerHeight > window.innerWidth,
   width: window.innerWidth,
   height: window.innerHeight,
   panX: 0,
-  panZ: 0.2,
+  panZ: 4.2,
   targetPanX: 0,
-  targetPanZ: 0.2,
+  targetPanZ: 4.2,
   zoom: 1.0,
   targetZoom: 1.0,
-  camCurrentPos: new THREE.Vector3(0, 2.35, 19.3),
-  camCurrentLook: new THREE.Vector3(0, 1.85, 7.5),
-  camTargetPos: new THREE.Vector3(0, 2.35, 19.3),
-  camTargetLook: new THREE.Vector3(0, 1.85, 7.5),
+  camCurrentPos: new THREE.Vector3(0, 24.5, 27.5),
+  camCurrentLook: new THREE.Vector3(0, 0.9, -0.4),
+  camTargetPos: new THREE.Vector3(0, 24.5, 27.5),
+  camTargetLook: new THREE.Vector3(0, 0.9, -0.4),
   beeMsgIdx: 0,
   beeMsgTimer: 0,
   certTimer: null,
@@ -168,51 +170,53 @@ function easeInOutCubic(t) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
-function getAerialPose(panX, panZ, zoom) {
-  const baseDist = state.isPortrait ? 22.8 : 24.4;
-  const baseHeight = state.isPortrait ? 18.2 : 16.0;
-  const look = new THREE.Vector3(panX, 0.85, panZ - 2.1);
+// المنظور الجوي المرتفع جدًا (Isometric / Aerial) للافتتاحية وللنظرة الشاملة
+function getAerialPose(panX = 0, panZ = 0, zoom = 1.0) {
+  const baseDist = state.isPortrait ? 30.8 : 25.4;
+  const baseHeight = state.isPortrait ? 27.6 : 22.0;
+  const look = new THREE.Vector3(panX, 0.8, panZ - 0.6);
   const pos = new THREE.Vector3(panX, baseHeight * zoom, panZ + baseDist * zoom);
   return { pos, look };
 }
 
-function getWalkPose(panX, panZ, zoom) {
-  const clampedZ = THREE.MathUtils.clamp(panZ, -2.5, 12.0);
-  const dist = THREE.MathUtils.clamp(8.4 * zoom, 4.8, 12.5);
-  const h = THREE.MathUtils.clamp(2.55 * zoom + 0.55, 2.0, 4.6);
-  const look = new THREE.Vector3(panX, 1.75, clampedZ - 9.2);
+// المنظور المنخفض المائل الساحر الذي يكشف الورود والبيوت الخيالية بعد العبور
+function getGardenPose(panX = 0, panZ = 4.2, zoom = 1.0) {
+  const clampedZ = THREE.MathUtils.clamp(panZ, -4.5, 8.8);
+  const dist = THREE.MathUtils.clamp(11.4 * zoom, 6.2, 16.5);
+  const h = THREE.MathUtils.clamp(5.6 * zoom, 3.0, 9.2);
+  const look = new THREE.Vector3(panX, 1.15, clampedZ - 6.8);
   const pos = new THREE.Vector3(panX, h, clampedZ + dist * 0.45);
   return { pos, look };
 }
 
 function getCurrentPose(panX, panZ, zoom) {
-  return state.viewMode === 'walk'
-    ? getWalkPose(panX, panZ, zoom)
-    : getAerialPose(panX, panZ, zoom);
+  return state.viewMode === 'aerial'
+    ? getAerialPose(panX, panZ, zoom)
+    : getGardenPose(panX, panZ, zoom);
 }
 
 function syncViewModeUI() {
-  const isWalk = state.viewMode === 'walk';
-  viewModeLabel.textContent = isWalk ? 'من أعلى' : 'بين الورود';
-  viewModeBtn.classList.toggle('is-walk', isWalk);
+  const isAerial = state.viewMode === 'aerial';
+  viewModeLabel.textContent = isAerial ? 'بين الورود' : 'من أعلى';
+  viewModeBtn.classList.toggle('is-walk', !isAerial);
 }
 
 function setViewMode(nextMode, instant = false) {
-  state.viewMode = nextMode === 'walk' ? 'walk' : 'aerial';
+  state.viewMode = nextMode === 'aerial' ? 'aerial' : 'garden';
   syncViewModeUI();
-  if (state.viewMode === 'walk') {
+  if (state.viewMode === 'aerial') {
     state.targetPanX = 0;
-    state.targetPanZ = 7.4;
-    state.targetZoom = state.isPortrait ? 0.96 : 0.88;
-    bee.setMode('patrol');
-    beeBubbleText.textContent = 'تجوّلي بين الورود وشاهدي الملاهي الخيالية خلفك! ✨';
+    state.targetPanZ = -0.2;
+    state.targetZoom = state.isPortrait ? 0.92 : 0.88;
+    beeBubble.classList.add('hidden');
   } else {
     state.targetPanX = 0;
-    state.targetPanZ = 0.0;
-    state.targetZoom = state.isPortrait ? 1.02 : 1.0;
-    bee.setMode('patrol');
+    state.targetPanZ = 4.4;
+    state.targetZoom = state.isPortrait ? 1.0 : 0.94;
+    beeBubble.classList.remove('hidden');
     beeBubbleText.textContent = GARDEN_CONFIG.beeMessages[state.beeMsgIdx];
   }
+  bee.setMode('patrol');
   if (instant) {
     state.panX = state.targetPanX;
     state.panZ = state.targetPanZ;
@@ -228,8 +232,8 @@ function setViewMode(nextMode, instant = false) {
   }
 }
 viewModeBtn.addEventListener('click', () => {
-  if (state.selectedStudent || state.entryActive) return;
-  setViewMode(state.viewMode === 'aerial' ? 'walk' : 'aerial');
+  if (state.selectedStudent || state.phase !== 'explore') return;
+  setViewMode(state.viewMode === 'aerial' ? 'garden' : 'aerial');
 });
 syncViewModeUI();
 
@@ -238,16 +242,21 @@ function updateCameraFraming() {
   state.height = window.innerHeight;
   state.isPortrait = state.height > state.width;
   camera.aspect = state.width / state.height;
-  camera.fov = state.isPortrait ? 46 : 36;
+  camera.fov = state.isPortrait ? 47 : 38;
   camera.updateProjectionMatrix();
   renderer.setSize(state.width, state.height, false);
 }
 updateCameraFraming();
 window.addEventListener('resize', updateCameraFraming);
 
-// البداية فور التحميل داخل ممر الورود الجنوبي والنحلة ترحب أمام الكاميرا
-camera.position.copy(state.camCurrentPos);
-camera.lookAt(state.camCurrentLook);
+// البداية في المنظور الجوي المرتفع جدًا كاشفًا كامل الحديقة وزهرة الدخول في المركز
+const startAerial = getAerialPose(0, 0, state.isPortrait ? 1.02 : 0.98);
+state.camCurrentPos.copy(startAerial.pos);
+state.camCurrentLook.copy(startAerial.look);
+state.camTargetPos.copy(startAerial.pos);
+state.camTargetLook.copy(startAerial.look);
+camera.position.copy(startAerial.pos);
+camera.lookAt(startAerial.look);
 
 function showToast(msg) {
   if (state.toastTimer) clearTimeout(state.toastTimer);
@@ -256,7 +265,7 @@ function showToast(msg) {
   state.toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 3200);
 }
 
-// الموسيقى اختيارية بالكامل ولا تعمل تلقائيًا أبدًا قبل تفاعل المستخدم
+// الموسيقى اختيارية بالكامل ولا تعمل تلقائيًا قبل تفاعل المستخدم
 function syncAudioUI({ isPlaying, volume }) {
   audioToggleBtn.setAttribute('aria-pressed', String(isPlaying));
   audioToggleBtn.setAttribute('aria-label', isPlaying ? 'إيقاف الموسيقى' : 'تشغيل الموسيقى');
@@ -283,9 +292,14 @@ document.addEventListener('click', (e) => {
   }
 });
 
-function finishEntryReveal() {
-  state.entryActive = false;
-  state.entryProgress = 1;
+// إنهاء العبور عبر قلب الزهرة والوصول إلى المنظور المنخفض المائل للاستكشاف
+function finishPortalEntry() {
+  state.phase = 'explore';
+  state.enterProgress = 1;
+  portal.setDissolve(1);
+  portalGlowVeil.style.opacity = '0';
+  portalOverlay.classList.add('is-leaving');
+  portalOverlay.classList.add('hidden');
   topHud.classList.remove('hidden');
   zoomControls.classList.remove('hidden');
   gardenHint.classList.remove('hidden');
@@ -293,50 +307,51 @@ function finishEntryReveal() {
   beeBubbleText.textContent = GARDEN_CONFIG.beeMessages[0];
   bee.setMode('patrol');
   state.beeMsgTimer = 5.4;
+  state.viewMode = 'garden';
+  syncViewModeUI();
   state.panX = 0;
-  state.panZ = 0.0;
+  state.panZ = 4.4;
   state.targetPanX = 0;
-  state.targetPanZ = 0.0;
-  state.zoom = state.isPortrait ? 1.02 : 1.0;
+  state.targetPanZ = 4.4;
+  state.zoom = state.isPortrait ? 1.0 : 0.94;
   state.targetZoom = state.zoom;
   updateProjectedUI();
 }
 
-// بدء رحلة الدخول السينمائية من ممر الورود (Dolly Forward → Crane Zoom Out)
-function enterGarden(fast = false) {
-  if (!state.inIntro) return;
-  state.inIntro = false;
-  introOverlay.classList.add('is-leaving');
-  state.viewMode = 'aerial';
-  syncViewModeUI();
-  state.entryActive = true;
-  state.entryProgress = 0;
-  state.entryDuration = fast ? 0.85 : 3.2;
-  bee.setMode('lead-in', new THREE.Vector3(0.25, 2.8, 3.2));
+// تفعيل بوابة «زهرة الدخول» عند الضغط عليها أو على زر «ابدئي رحلتك»
+function triggerPortalEntry(fast = false) {
+  if (state.phase !== 'portal') return;
+  state.phase = 'entering';
+  state.enterProgress = 0;
+  state.enterDuration = fast ? 0.9 : 4.2;
+  portalOverlay.classList.add('is-leaving');
+  portal.triggerOpen();
+  audio.playFlowerBloom();
+  bee.setMode('portal-lead', new THREE.Vector3(0.4, 3.2, -1.8));
 }
-enterGardenBtn.addEventListener('click', () => enterGarden(false));
-skipIntroBtn.addEventListener('click', () => enterGarden(true));
+portalCtaBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  triggerPortalEntry(false);
+});
+skipIntroBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  triggerPortalEntry(true);
+});
 
 // أزرار التقريب والنظرة الشاملة
 function setZoom(nextZoom) {
-  state.targetZoom = Math.max(0.52, Math.min(1.18, nextZoom));
+  state.targetZoom = Math.max(0.55, Math.min(1.25, nextZoom));
 }
 zoomInBtn.addEventListener('click', () => setZoom(state.targetZoom - 0.16));
 zoomOutBtn.addEventListener('click', () => setZoom(state.targetZoom + 0.16));
 zoomResetBtn.addEventListener('click', () => {
-  state.viewMode = 'aerial';
-  syncViewModeUI();
-  state.targetPanX = 0;
-  state.targetPanZ = 0.0;
-  state.targetZoom = state.isPortrait ? 1.02 : 1.0;
+  setViewMode('aerial', false);
 });
 
 // اختيار زهرة الطالبة مع بقاء اسمها ظاهرًا فوقها أثناء التفتح
 function selectFlower(studentId) {
-  if (state.inIntro || state.entryActive) {
-    state.inIntro = false;
-    introOverlay.classList.add('is-leaving');
-    finishEntryReveal();
+  if (state.phase !== 'explore') {
+    finishPortalEntry();
   }
   if (state.selectedStudent) return;
   const target = garden.flowers.find((f) => f.id === studentId);
@@ -360,12 +375,12 @@ function selectFlower(studentId) {
   beeBubbleText.textContent = `هذه زهرة ${target.student.name}! ✨`;
   atmosphere.spawnBloomBurst(bloomWorld, target.student.palette.glow);
 
-  // تقريب سينمائي لطيف نحو الزهرة المختارة
+  // تقريب سينمائي مائل نحو الزهرة المختارة
   state.targetPanX = bloomWorld.x;
   state.targetPanZ = bloomWorld.z;
-  state.targetZoom = 0.56;
+  state.targetZoom = 0.62;
   state.camTargetLook.set(bloomWorld.x, bloomWorld.y + 0.2, bloomWorld.z);
-  state.camTargetPos.set(bloomWorld.x, bloomWorld.y + 5.6, bloomWorld.z + 6.2);
+  state.camTargetPos.set(bloomWorld.x, bloomWorld.y + 4.4, bloomWorld.z + 5.8);
 
   if (state.certTimer) clearTimeout(state.certTimer);
   state.certTimer = setTimeout(() => {
@@ -389,12 +404,12 @@ function closeCertificateModal() {
     el.classList.remove('is-selected');
     el.classList.remove('is-dimmed');
   });
-  if (state.viewMode === 'walk') {
-    state.targetZoom = state.isPortrait ? 0.96 : 0.88;
-  } else {
+  if (state.viewMode === 'aerial') {
     state.targetPanX = 0;
-    state.targetPanZ = 0.0;
-    state.targetZoom = state.isPortrait ? 1.02 : 1.0;
+    state.targetPanZ = -0.2;
+    state.targetZoom = state.isPortrait ? 0.92 : 0.88;
+  } else {
+    state.targetZoom = state.isPortrait ? 1.0 : 0.94;
   }
   bee.setMode('patrol');
   beeBubbleText.textContent = GARDEN_CONFIG.beeMessages[state.beeMsgIdx];
@@ -500,9 +515,17 @@ searchPillBtn.addEventListener('click', (e) => {
 searchCloseBtn.addEventListener('click', closeSearchPanel);
 searchInput.addEventListener('input', () => renderSearchResults(searchInput.value));
 
-// التفاعل باللمس والسحب والتقريب بإصبعين (Pinch)
+// التفاعل باللمس والسحب والتقريب + الضغط على زهرة الدخول ثلاثية الأبعاد
 const raycaster = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
+
+function hitTestPortal(e) {
+  const rect = canvas.getBoundingClientRect();
+  ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(ndc, camera);
+  return raycaster.intersectObject(portal.hitMesh, false).length > 0;
+}
 
 function hitTestFlower(e) {
   const rect = canvas.getBoundingClientRect();
@@ -514,7 +537,13 @@ function hitTestFlower(e) {
 }
 
 canvas.addEventListener('pointerdown', (e) => {
-  if (state.inIntro || state.entryActive || state.selectedStudent) return;
+  if (state.phase === 'portal') {
+    state.pointerMoved = 0;
+    state.dragStartX = e.clientX;
+    state.dragStartY = e.clientY;
+    return;
+  }
+  if (state.phase !== 'explore' || state.selectedStudent) return;
   state.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (state.activePointers.size === 2) {
     const pts = [...state.activePointers.values()];
@@ -532,6 +561,12 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 
 canvas.addEventListener('pointermove', (e) => {
+  if (state.phase === 'portal') {
+    const overPortal = hitTestPortal(e);
+    portal.setHovered(overPortal);
+    canvas.style.cursor = overPortal ? 'pointer' : 'default';
+    return;
+  }
   if (state.activePointers.has(e.pointerId)) {
     state.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   }
@@ -546,14 +581,14 @@ canvas.addEventListener('pointermove', (e) => {
     const dy = e.clientY - state.dragStartY;
     state.pointerMoved = Math.max(state.pointerMoved, Math.hypot(dx, dy));
     if (state.pointerMoved > 6) {
-      const sens = state.viewMode === 'walk' ? 0.018 : 0.022 * state.zoom;
-      const minZ = state.viewMode === 'walk' ? -2.0 : -6.8;
-      const maxZ = state.viewMode === 'walk' ? 12.0 : 6.8;
-      state.targetPanX = THREE.MathUtils.clamp(state.dragStartPanX - dx * sens, -6.8, 6.8);
+      const sens = state.viewMode === 'garden' ? 0.019 : 0.022 * state.zoom;
+      const minZ = state.viewMode === 'garden' ? -4.5 : -6.8;
+      const maxZ = state.viewMode === 'garden' ? 8.8 : 6.8;
+      state.targetPanX = THREE.MathUtils.clamp(state.dragStartPanX - dx * sens, -7.2, 7.2);
       state.targetPanZ = THREE.MathUtils.clamp(state.dragStartPanZ - dy * sens, minZ, maxZ);
       if (!state.hintFaded) { state.hintFaded = true; gardenHint.style.opacity = '0.28'; }
     }
-  } else if (!state.inIntro && !state.entryActive && !state.selectedStudent) {
+  } else if (state.phase === 'explore' && !state.selectedStudent) {
     const hid = hitTestFlower(e);
     garden.setHovered(hid);
     canvas.style.cursor = hid ? 'pointer' : 'grab';
@@ -562,6 +597,12 @@ canvas.addEventListener('pointermove', (e) => {
 });
 
 function endPointer(e) {
+  if (state.phase === 'portal') {
+    if (Math.hypot(e.clientX - state.dragStartX, e.clientY - state.dragStartY) < 14 && hitTestPortal(e)) {
+      triggerPortalEntry(false);
+    }
+    return;
+  }
   state.activePointers.delete(e.pointerId);
   if (state.activePointers.size < 2) state.pinchStartDist = null;
   const wasTap = state.isDragging && state.pointerMoved < 12;
@@ -571,7 +612,7 @@ function endPointer(e) {
     state.popoverOpen = false;
     return;
   }
-  if (wasTap && !state.inIntro && !state.entryActive && !state.selectedStudent) {
+  if (wasTap && state.phase === 'explore' && !state.selectedStudent) {
     const hid = hitTestFlower(e);
     if (hid) selectFlower(hid);
   }
@@ -580,7 +621,7 @@ canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
 
 canvas.addEventListener('wheel', (e) => {
-  if (state.inIntro || state.entryActive || state.selectedStudent || !searchPanel.classList.contains('hidden')) return;
+  if (state.phase !== 'explore' || state.selectedStudent || !searchPanel.classList.contains('hidden')) return;
   e.preventDefault();
   setZoom(state.targetZoom + e.deltaY * 0.0008);
 }, { passive: false });
@@ -592,42 +633,75 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// محرك عرض الأسماء فوق الزهور ومنع أي تداخل على الشاشة
+// محرك عرض الأسماء:
+// - في الافتتاحية وأثناء العبور: مخفية تمامًا لنقاء المشهد
+// - في المنظور المنخفض المائل (garden): تظهر عند الاقتراب فقط دون تداخل!
+// - في المنظور الجوي (aerial): تظهر بوضوح عبر الحديقة دون تداخل!
 const proj = new THREE.Vector3();
 
 function updateProjectedUI() {
-  if (state.inIntro || state.entryActive) return;
+  if (state.phase === 'portal') {
+    proj.copy(portal.getLabelAnchorWorld()).project(camera);
+    const px = (proj.x * 0.5 + 0.5) * state.width;
+    const py = (-proj.y * 0.5 + 0.5) * state.height;
+    portalCtaBtn.style.left = `${px.toFixed(1)}px`;
+    portalCtaBtn.style.top = `${Math.max(120, Math.min(state.height - 96, py)).toFixed(1)}px`;
+    return;
+  }
+  if (state.phase === 'entering') return;
 
-  const padX = state.isPortrait ? 20 : 34;
+  const padX = state.isPortrait ? 14 : 30;
   const minY = state.isPortrait ? 78 : 76;
   const maxY = state.height - (state.isPortrait ? 58 : 48);
 
-  const visible = [];
+  const isGardenMode = state.viewMode === 'garden';
+  const maxProxDist = isGardenMode ? (state.isPortrait ? 23.5 : 27.0) : 999;
+
+  const candidates = [];
   garden.flowers.forEach((f) => {
     const el = labelElements.get(f.id);
     if (!el) return;
 
     const isSelected = state.selectedStudent && state.selectedStudent.id === f.id;
-    proj.copy(garden.getWorldPosition(f.id, 'label')).project(camera);
+    const worldPt = garden.getWorldPosition(f.id, 'label');
+    const dist = camera.position.distanceTo(worldPt);
+    proj.copy(worldPt).project(camera);
 
-    const insideNdc = proj.z > -1 && proj.z < 1 && Math.abs(proj.x) <= 0.98 && Math.abs(proj.y) <= 0.96;
-    if (!insideNdc && !isSelected) {
+    const insideNdc = proj.z > -1 && proj.z < 1 && Math.abs(proj.x) <= 0.99 && Math.abs(proj.y) <= 0.97;
+    if ((!insideNdc || dist > maxProxDist) && !isSelected) {
       el.classList.add('is-hidden-label');
       return;
     }
 
-    el.classList.remove('is-hidden-label');
-    let x = (proj.x * 0.5 + 0.5) * state.width;
-    let y = (-proj.y * 0.5 + 0.5) * state.height;
-    const w = el.offsetWidth || 68;
-    const h = el.offsetHeight || 28;
-    x = Math.max(padX + w * 0.5, Math.min(state.width - padX - w * 0.5, x));
-    y = Math.max(minY + h, Math.min(maxY, y));
-    visible.push({ el, x, y, w, h, fixed: isSelected });
+    const x = (proj.x * 0.5 + 0.5) * state.width;
+    const y = (-proj.y * 0.5 + 0.5) * state.height;
+    candidates.push({ el, x, y, dist, fixed: isSelected });
   });
 
-  const gap = 4;
-  for (let pass = 0; pass < 14; pass += 1) {
+  // في المنظور المنخفض المائل نختار أقرب الأسماء فقط لإبقاء المشهد نظيفًا ومقروءًا
+  candidates.sort((a, b) => (a.fixed === b.fixed ? a.dist - b.dist : a.fixed ? -1 : 1));
+  const cap = isGardenMode ? (state.isPortrait ? 10 : 14) : candidates.length;
+  const visible = [];
+  candidates.forEach((c, idx) => {
+    if (idx < cap || c.fixed) {
+      c.el.classList.remove('is-hidden-label');
+      const w = c.el.offsetWidth || 68;
+      const h = c.el.offsetHeight || 28;
+      visible.push({
+        el: c.el,
+        x: Math.max(padX + w * 0.5, Math.min(state.width - padX - w * 0.5, c.x)),
+        y: Math.max(minY + h, Math.min(maxY, c.y)),
+        w,
+        h,
+        fixed: c.fixed,
+      });
+    } else {
+      c.el.classList.add('is-hidden-label');
+    }
+  });
+
+  const gap = 6;
+  for (let pass = 0; pass < 26; pass += 1) {
     for (let i = 0; i < visible.length; i += 1) {
       for (let j = i + 1; j < visible.length; j += 1) {
         const a = visible[i];
@@ -668,13 +742,14 @@ function updateProjectedUI() {
   }
 }
 
-// حلقة الرسوم المتحركة
+// حلقة الرسوم المتحركة السينمائية
 let lastTime = performance.now();
 const clockStart = lastTime;
 
 const _pA = new THREE.Vector3();
 const _pB = new THREE.Vector3();
-const _pC = new THREE.Vector3();
+const _lA = new THREE.Vector3();
+const _lB = new THREE.Vector3();
 
 function animate(now) {
   requestAnimationFrame(animate);
@@ -682,46 +757,69 @@ function animate(now) {
   lastTime = now;
   const elapsed = (now - clockStart) / 1000;
 
-  if (state.inIntro) {
-    // وقفة سينمائية حية داخل ممر الورود الجنوبي مع حركة تنفس لطيفة جدًا
-    state.camTargetPos.set(Math.sin(elapsed * 0.45) * 0.24, 2.35 + Math.cos(elapsed * 0.6) * 0.08, 19.3 + Math.sin(elapsed * 0.35) * 0.25);
-    state.camTargetLook.set(Math.sin(elapsed * 0.3) * 0.25, 1.9, 7.2);
-  } else if (state.entryActive) {
-    state.entryProgress = Math.min(1, state.entryProgress + dt / state.entryDuration);
-    const t = state.entryProgress;
-    const aerialEnd = getAerialPose(0, 0.0, state.isPortrait ? 1.02 : 1.0);
+  if (state.phase === 'portal') {
+    // دوران جوي مرتفع وهادئ يُظهر الحديقة كاملة وزهرة الدخول الكبيرة في المركز
+    const base = getAerialPose(0, 0, state.isPortrait ? 1.02 : 0.98);
+    state.camTargetPos.set(base.pos.x + Math.sin(elapsed * 0.24) * 2.4, base.pos.y + Math.cos(elapsed * 0.3) * 0.65, base.pos.z);
+    state.camTargetLook.set(0, 1.05, 0.6);
+  } else if (state.phase === 'entering') {
+    state.enterProgress = Math.min(1, state.enterProgress + dt / state.enterDuration);
+    const t = state.enterProgress;
+    const baseAerial = getAerialPose(0, 0, state.isPortrait ? 1.02 : 0.98);
+    const heart = new THREE.Vector3(0, 2.75, 3.3);
+    const gardenEnd = getGardenPose(0, 4.4, state.isPortrait ? 1.0 : 0.94);
 
-    if (t < 0.48) {
-      // Dolly Forward عبر ممر الورود تحت قوسي الأزهار
-      const u = easeInOutCubic(t / 0.48);
-      _pA.set(0, 2.35, 19.3);
-      _pB.set(0, 3.45, 9.2);
+    if (t < 0.36) {
+      // نزول سينمائي تدريجي من الأعلى نحو الزهرة المتفتحة وخروج الفراشات المضيئة
+      const u = easeInOutCubic(t / 0.36);
+      _pA.copy(baseAerial.pos);
+      _pB.set(0, 6.2, 11.2);
       state.camCurrentPos.lerpVectors(_pA, _pB, u);
-      state.camCurrentPos.x += Math.sin(u * Math.PI) * 0.28;
-      _pA.set(0, 1.9, 7.2);
-      _pB.set(0, 2.15, -2.5);
-      state.camCurrentLook.lerpVectors(_pA, _pB, u);
-      bee.setMode('lead-in', new THREE.Vector3(Math.sin(u * Math.PI) * 0.55, 2.4 + u * 1.1, 13.8 - u * 10.6));
+      _lA.set(0, 1.05, 0.6);
+      _lB.copy(heart);
+      state.camCurrentLook.lerpVectors(_lA, _lB, u);
+      portal.setDissolve(0);
+      portalGlowVeil.style.opacity = String(u * 0.14);
+      bee.setMode('portal-lead', new THREE.Vector3(0.4, 3.8, 0.8));
+    } else if (t < 0.68) {
+      // Dolly Forward سلسة مباشرة عبر قلب الزهرة المضيء
+      const u = easeInOutCubic((t - 0.36) / 0.32);
+      _pA.set(0, 6.2, 11.2);
+      _pB.set(0, 2.95, 1.8);
+      state.camCurrentPos.lerpVectors(_pA, _pB, u);
+      _lA.copy(heart);
+      _lB.set(0, 1.65, -7.2);
+      state.camCurrentLook.lerpVectors(_lA, _lB, u);
+
+      const veil = Math.sin(u * Math.PI) * 0.56;
+      portalGlowVeil.style.opacity = veil.toFixed(3);
+      portal.setDissolve(Math.max(0, Math.min(1, (u - 0.25) / 0.72)));
+      bee.setMode('portal-lead', new THREE.Vector3(Math.sin(u * Math.PI) * 0.9, 3.0, -1.8 - u * 2.5));
     } else {
-      // Crane Zoom Out + Pan خفيف يكشف الحديقة والعجلة الدوارة والدوامة والنافورة
-      const u = easeInOutCubic((t - 0.48) / 0.52);
-      _pB.set(0, 3.45, 9.2);
-      state.camCurrentPos.lerpVectors(_pB, aerialEnd.pos, u);
-      state.camCurrentPos.x += Math.sin(u * Math.PI) * 1.4;
-      _pC.set(0, 2.15, -2.5);
-      state.camCurrentLook.lerpVectors(_pC, aerialEnd.look, u);
-      bee.setMode('lead-in', new THREE.Vector3(Math.sin(u * Math.PI) * 0.8, 3.3, 2.2 - u * 2.0));
+      // انبثاق داخل الحديقة بمسار قوسي ناعم (Pan + Dolly) إلى المنظور المنخفض المائل
+      const u = easeInOutCubic((t - 0.68) / 0.32);
+      _pA.set(0, 2.95, 1.8);
+      state.camCurrentPos.lerpVectors(_pA, gardenEnd.pos, u);
+      state.camCurrentPos.x += Math.sin(u * Math.PI) * 1.15;
+      _lA.set(0, 1.65, -7.2);
+      state.camCurrentLook.lerpVectors(_lA, gardenEnd.look, u);
+
+      portal.setDissolve(1);
+      portalGlowVeil.style.opacity = String(Math.max(0, (1 - u) * 0.14));
+      bee.setMode('portal-lead', new THREE.Vector3(1.2, 3.3, -2.5));
     }
     state.camTargetPos.copy(state.camCurrentPos);
     state.camTargetLook.copy(state.camCurrentLook);
-
-    if (state.entryProgress >= 1) finishEntryReveal();
+    if (state.enterProgress >= 1) finishPortalEntry();
   } else if (!state.selectedStudent) {
     state.panX += (state.targetPanX - state.panX) * Math.min(1, dt * 5.0);
     state.panZ += (state.targetPanZ - state.panZ) * Math.min(1, dt * 5.0);
     state.zoom += (state.targetZoom - state.zoom) * Math.min(1, dt * 4.5);
     const pose = getCurrentPose(state.panX, state.panZ, state.zoom);
-    state.camTargetPos.copy(pose.pos);
+    // تمايل سينمائي لطيف جدًا حتى لا تكون الكاميرا جامدة أبدًا
+    const gentleDriftX = Math.sin(elapsed * 0.32) * 0.16;
+    const gentleDriftY = Math.cos(elapsed * 0.28) * 0.08;
+    state.camTargetPos.set(pose.pos.x + gentleDriftX, pose.pos.y + gentleDriftY, pose.pos.z);
     state.camTargetLook.copy(pose.look);
 
     state.beeMsgTimer -= dt;
@@ -732,7 +830,7 @@ function animate(now) {
     }
   }
 
-  if (!state.entryActive) {
+  if (state.phase !== 'entering') {
     state.camCurrentPos.lerp(state.camTargetPos, Math.min(1, dt * 4.2));
     state.camCurrentLook.lerp(state.camTargetLook, Math.min(1, dt * 4.5));
   }
@@ -741,6 +839,7 @@ function animate(now) {
 
   environment.update(elapsed);
   garden.update(elapsed, dt);
+  portal.update(elapsed, dt);
   atmosphere.update(elapsed, dt);
 
   const flowerPts = garden.flowers.map((f) => garden.getWorldPosition(f.id, 'bloom'));
@@ -750,22 +849,13 @@ function animate(now) {
   updateProjectedUI();
 }
 
-// واجهة مساعدة لاختبار وتسجيل النسخة v4
+// واجهة مساعدة لاختبار النسخة v5
 window.__GARDEN_DEBUG__ = {
   getStudents: () => students.map((s) => ({ id: s.id, name: s.name, grade: s.grade })),
-  enterGarden: (fast = false) => enterGarden(fast),
-  skipToPark: () => {
-    state.inIntro = false;
-    introOverlay.classList.add('is-leaving');
-    finishEntryReveal();
-    const pose = getAerialPose(0, 0.0, state.isPortrait ? 1.02 : 1.0);
-    state.camCurrentPos.copy(pose.pos);
-    state.camCurrentLook.copy(pose.look);
-    state.camTargetPos.copy(pose.pos);
-    state.camTargetLook.copy(pose.look);
-    camera.position.copy(pose.pos);
-    camera.lookAt(pose.look);
-    updateProjectedUI();
+  triggerPortal: (fast = false) => triggerPortalEntry(fast),
+  skipToExplore: (mode = 'garden') => {
+    finishPortalEntry();
+    setViewMode(mode, true);
   },
   setViewMode: (mode, instant = false) => setViewMode(mode, instant),
   setView: (px, pz, zm) => {
@@ -773,6 +863,7 @@ window.__GARDEN_DEBUG__ = {
     state.panX = px; state.panZ = pz; state.zoom = zm;
     const pose = getCurrentPose(px, pz, zm);
     state.camCurrentPos.copy(pose.pos); state.camCurrentLook.copy(pose.look);
+    state.camTargetPos.copy(pose.pos); state.camTargetLook.copy(pose.look);
     camera.position.copy(pose.pos); camera.lookAt(pose.look);
     updateProjectedUI();
   },
@@ -786,9 +877,10 @@ window.__GARDEN_DEBUG__ = {
   },
   closeCertificate: () => closeCertificateModal(),
   getState: () => ({
-    inIntro: state.inIntro,
-    entryActive: state.entryActive,
+    phase: state.phase,
+    enterProgress: state.enterProgress,
     viewMode: state.viewMode,
+    portalOpened: portal.isOpened(),
     selectedStudent: state.selectedStudent?.name || null,
     isPlayingAudio: audio.isPlaying,
     panX: state.panX,

@@ -1,10 +1,10 @@
 /**
- * عالم الحديقة الثلاثي الأبعاد — مصمم لمنظور مرتفع مائل (Elevated 3/4 Aerial Diorama)
- * - بركة ماء في المنتصف محاطة بأحجار كريمية وأوراق لوتس وزهور مائية وجسر خشبي مقوّس لطيف
- * - ممرات حجرية دائرية ومتفرعة تربط 4 حدائق زهور منسقة (NW, NE, SW, SE)
- * - 16 شجرة قصصية متنوعة تحيط بالحديقة من الأطراف فقط فلا تحجب أي زهرة أو اسم من الأعلى
- * - قوسا زهور أبيضان وذهبيان + 3 مقاعد حديقة بيضاء + شجيرات كوبية + فطر باستيل
- * - 800+ نصل عشب متمايل وسحب ثلاثية الأبعاد على الأفق
+ * عالم الحديقة الثلاثي الأبعاد (v5) — مشهد جوي متجانس ونظيف مع بيوت خيالية صغيرة
+ * - بركة ماء في المنتصف محاطة بأحجار كريمية وأوراق لوتس وجسر خشبي مقوّس
+ * - نافورة مائية متدرجة متألقة شمال البركة + ممرات حجرية دائرية ومتفرعة
+ * - 4 بيوت خيالية صغيرة ساحرة بأسقف باستيل ونوافذ متوهجة ومداخن يتصاعد منها دخان ناعم
+ * - 6 فوانيس حديقة كريمية دافئة + مقاعد بيضاء + أشجار قصصية محيطية متناغمة
+ * - إزالة أي عناصر مزدحمة أو غير متناسقة لإبراز جمال الورود وزهرة الدخول
  */
 import * as THREE from '../assets/vendor/three.module.js';
 
@@ -16,15 +16,12 @@ export function isInsidePond(x, z, pad = 0) {
 }
 
 export function getTerrainHeight(x, z) {
-  // أرضية الحديقة مستوية في المنتصف وعلى امتداد ممر الورود الجنوبي ثم ترتفع كتلال خضراء حول المشهد
-  if (Math.abs(x) < 3.9 && z > 8.0 && z < 23.0) return 0.0;
-  const r = Math.hypot(x * 0.92, z);
+  const r = Math.hypot(x * 0.94, z);
   const pondDip = isInsidePond(x, z, 0.35)
     ? -0.32 * Math.max(0, 1 - Math.hypot(x / 2.6, (z + 0.15) / 1.9))
     : 0;
-  const corridorBlend = z > 8 && Math.abs(x) < 6.5 ? Math.max(0, (Math.abs(x) - 3.9) / 2.6) : 1.0;
-  const rimRise = r > 11.2 ? Math.min(Math.pow((r - 11.2) * 0.24, 1.48) * 1.9, 5.2) * corridorBlend : 0;
-  const gentleWave = Math.sin(x * 0.22 + 0.3) * Math.cos(z * 0.2 - 0.2) * (r > 5 ? 0.16 : 0.04) * corridorBlend;
+  const rimRise = r > 12.0 ? Math.min(Math.pow((r - 12.0) * 0.24, 1.45) * 1.85, 5.0) : 0;
+  const gentleWave = Math.sin(x * 0.2 + 0.3) * Math.cos(z * 0.19 - 0.2) * (r > 5.2 ? 0.14 : 0.03);
   return gentleWave + rimRise + pondDip;
 }
 
@@ -35,25 +32,23 @@ function createLushParkTexture() {
   c.height = size;
   const ctx = c.getContext('2d');
 
-  // أخضر عشبي مشرق ودافئ مثالي للقطات الجوية
   const g = ctx.createRadialGradient(256, 256, 16, 256, 256, 360);
-  g.addColorStop(0, '#9be06c');
-  g.addColorStop(0.58, '#73c658');
+  g.addColorStop(0, '#a0e272');
+  g.addColorStop(0.58, '#76c85b');
   g.addColorStop(1, '#58ae4b');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);
 
-  // لمسات شمس ناعمة وبقع برسيم
   for (let i = 0; i < 620; i += 1) {
     const x = Math.random() * size;
     const y = Math.random() * size;
     const r = 8 + Math.random() * 42;
     const rg = ctx.createRadialGradient(x, y, 0, x, y, r);
     const k = i % 4;
-    if (k === 0) rg.addColorStop(0, 'rgba(208, 246, 134, 0.32)');
-    else if (k === 1) rg.addColorStop(0, 'rgba(66, 158, 66, 0.22)');
-    else if (k === 2) rg.addColorStop(0, 'rgba(246, 250, 178, 0.18)');
-    else rg.addColorStop(0, 'rgba(116, 206, 94, 0.22)');
+    if (k === 0) rg.addColorStop(0, 'rgba(212, 248, 140, 0.32)');
+    else if (k === 1) rg.addColorStop(0, 'rgba(66, 158, 66, 0.2)');
+    else if (k === 2) rg.addColorStop(0, 'rgba(248, 252, 184, 0.18)');
+    else rg.addColorStop(0, 'rgba(116, 206, 94, 0.2)');
     rg.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = rg;
     ctx.beginPath();
@@ -61,14 +56,13 @@ function createLushParkTexture() {
     ctx.fill();
   }
 
-  // خطوط عشب دقيقة
   for (let i = 0; i < 1800; i += 1) {
     const x = Math.random() * size;
     const y = Math.random() * size;
     const len = 3 + Math.random() * 8;
     const a = -Math.PI * 0.5 + (Math.random() - 0.5) * 0.9;
-    ctx.strokeStyle = Math.random() > 0.5 ? 'rgba(220,250,158,0.28)' : 'rgba(54,132,54,0.2)';
-    ctx.lineWidth = 1.2 + Math.random() * 1.2;
+    ctx.strokeStyle = Math.random() > 0.5 ? 'rgba(224,252,164,0.28)' : 'rgba(54,132,54,0.18)';
+    ctx.lineWidth = 1.2 + Math.random() * 1.1;
     ctx.beginPath();
     ctx.moveTo(x, y);
     ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len);
@@ -90,13 +84,13 @@ function createWaterTexture() {
   c.height = s;
   const ctx = c.getContext('2d');
   const g = ctx.createRadialGradient(110, 96, 12, 128, 128, 140);
-  g.addColorStop(0, '#c6f4ff');
-  g.addColorStop(0.55, '#76d6f2');
+  g.addColorStop(0, '#c8f6ff');
+  g.addColorStop(0.55, '#78d8f4');
   g.addColorStop(1, '#52b8df');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, s, s);
 
-  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+  ctx.strokeStyle = 'rgba(255,255,255,0.48)';
   ctx.lineWidth = 3;
   for (let i = 0; i < 8; i += 1) {
     ctx.beginPath();
@@ -114,9 +108,9 @@ function createStoneTexture() {
   c.height = 128;
   const ctx = c.getContext('2d');
   const g = ctx.createRadialGradient(54, 48, 6, 64, 64, 66);
-  g.addColorStop(0, '#fffdf7');
-  g.addColorStop(0.7, '#f4e8d6');
-  g.addColorStop(1, '#e2cdb7');
+  g.addColorStop(0, '#fffdf9');
+  g.addColorStop(0.7, '#f5ebdc');
+  g.addColorStop(1, '#e3d0ba');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 128, 128);
   const tex = new THREE.CanvasTexture(c);
@@ -124,15 +118,43 @@ function createStoneTexture() {
   return tex;
 }
 
+function createRoofTexture(baseHex, shadeHex) {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0, shadeHex);
+  g.addColorStop(1, baseHex);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
+
+  // قرميد قصصي ناعم
+  ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+  ctx.lineWidth = 3;
+  for (let row = 0; row < 8; row += 1) {
+    const y = row * 32 + 16;
+    const off = (row % 2) * 20;
+    for (let x = -20; x < 280; x += 40) {
+      ctx.beginPath();
+      ctx.arc(x + off, y, 20, 0, Math.PI);
+      ctx.stroke();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function createAerialSky() {
-  const geo = new THREE.SphereGeometry(95, 32, 20);
+  const geo = new THREE.SphereGeometry(105, 32, 20);
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
     uniforms: {
       uZenith: { value: new THREE.Color('#9cdbff') },
-      uMid: { value: new THREE.Color('#ebe6ff') },
-      uHorizon: { value: new THREE.Color('#ffeedb') },
+      uMid: { value: new THREE.Color('#ede6ff') },
+      uHorizon: { value: new THREE.Color('#ffeedc') },
     },
     vertexShader: /* glsl */ `
       varying vec3 vDir;
@@ -167,18 +189,23 @@ function createFluffyClouds(scene) {
   });
   const geo = new THREE.SphereGeometry(1, 14, 10);
   const defs = [
-    [-18, 10.5, -24, 1.35],
-    [16, 11.2, -26, 1.45],
-    [-2, 12.6, -32, 1.75],
-    [26, 9.8, -14, 1.25],
-    [-25, 10.0, -13, 1.2],
-    [10, 11.8, -36, 1.55],
-    [-12, 12.0, -34, 1.5],
+    [-20, 11.5, -24, 1.35],
+    [18, 12.2, -26, 1.45],
+    [-2, 13.4, -34, 1.8],
+    [26, 10.6, -12, 1.25],
+    [-25, 10.8, -11, 1.22],
+    [11, 12.6, -36, 1.55],
+    [-12, 12.8, -34, 1.5],
   ];
   return defs.map(([x, y, z, s], i) => {
     const g = new THREE.Group();
     g.position.set(x, y, z);
-    [[0, 0.2, 0, 2.1, 1.05, 1.3], [-1.6, -0.1, 0.1, 1.45, 0.85, 1.05], [1.7, -0.08, -0.1, 1.55, 0.9, 1.1], [0.55, 0.58, 0.2, 1.25, 0.8, 1.0]].forEach(([px, py, pz, sx, sy, sz]) => {
+    [
+      [0, 0.2, 0, 2.1, 1.05, 1.3],
+      [-1.6, -0.1, 0.1, 1.45, 0.85, 1.05],
+      [1.7, -0.08, -0.1, 1.55, 0.9, 1.1],
+      [0.55, 0.58, 0.2, 1.25, 0.8, 1.0],
+    ].forEach(([px, py, pz, sx, sy, sz]) => {
       const m = new THREE.Mesh(geo, mat);
       m.position.set(px, py, pz);
       m.scale.set(sx, sy, sz);
@@ -194,7 +221,6 @@ function createCentralPondAndBridge(scene, stoneMat) {
   const group = new THREE.Group();
   group.position.set(0, 0, -0.15);
 
-  // سطح الماء اللامع
   const waterGeo = new THREE.CircleGeometry(1, 36);
   waterGeo.rotateX(-Math.PI / 2);
   waterGeo.scale(2.38, 1, 1.66);
@@ -211,15 +237,12 @@ function createCentralPondAndBridge(scene, stoneMat) {
   water.receiveShadow = true;
   group.add(water);
 
-  // حافة أحجار كريمية تحيط بالبركة
   const rimGeo = new THREE.SphereGeometry(0.32, 10, 8);
   const rimCount = 26;
   for (let i = 0; i < rimCount; i += 1) {
     const a = (i / rimCount) * Math.PI * 2;
-    const rx = Math.cos(a) * 2.42;
-    const rz = Math.sin(a) * 1.72;
     const st = new THREE.Mesh(rimGeo, stoneMat);
-    st.position.set(rx, 0.03, rz);
+    st.position.set(Math.cos(a) * 2.42, 0.03, Math.sin(a) * 1.72);
     st.scale.set(1.15 + (i % 2) * 0.22, 0.44, 0.92 + ((i + 1) % 2) * 0.2);
     st.rotation.y = -a;
     st.receiveShadow = true;
@@ -227,7 +250,6 @@ function createCentralPondAndBridge(scene, stoneMat) {
     group.add(st);
   }
 
-  // أوراق لوتس خضراء وزهور مائية وردية وبيضاء لطيفة
   const padGeo = new THREE.CircleGeometry(0.34, 16, 0.25, Math.PI * 1.82);
   padGeo.rotateX(-Math.PI / 2);
   const padMat = new THREE.MeshStandardMaterial({ color: '#4eaa52', roughness: 0.55, side: THREE.DoubleSide });
@@ -254,7 +276,7 @@ function createCentralPondAndBridge(scene, stoneMat) {
     return { pg, baseY: 0.03, ph: i * 1.2 };
   });
 
-  // الجسر الخشبي الكريمي المقوّس يعبر فوق البركة (من الشمال للجنوب)
+  // الجسر الخشبي الكريمي المقوّس فوق البركة
   const bridgeGroup = new THREE.Group();
   const woodMat = new THREE.MeshStandardMaterial({ color: '#f4dcc0', roughness: 0.58 });
   const railMat = new THREE.MeshStandardMaterial({ color: '#fff8f2', roughness: 0.46 });
@@ -273,7 +295,6 @@ function createCentralPondAndBridge(scene, stoneMat) {
     bridgeGroup.add(plank);
   }
 
-  // درابزين أبيض أنيق على جانبي الجسر
   [-0.72, 0.72].forEach((rx) => {
     const curve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(rx, 0.58, -1.82),
@@ -313,12 +334,10 @@ function createParkPathways(scene, stoneMat) {
     scene.add(m);
   };
 
-  // ممر دائري لطيف يطوف حول البركة الوسطى
+  // ممر دائري حول البركة
   for (let i = 0; i < 28; i += 1) {
     const a = (i / 28) * Math.PI * 2;
-    const x = Math.cos(a) * 3.45;
-    const z = Math.sin(a) * 2.65 - 0.15;
-    placeStone(x, z, 1.05, 0.85, -a);
+    placeStone(Math.cos(a) * 3.45, Math.sin(a) * 2.65 - 0.15, 1.05, 0.85, -a);
   }
 
   // ممرات متفرعة نحو الشمال والجنوب والشرق والغرب
@@ -328,6 +347,201 @@ function createParkPathways(scene, stoneMat) {
     placeStone(s + 0.65, Math.sin(s * 0.4) * 0.28 - 0.15, 0.92, 1.12, Math.PI * 0.5);
     placeStone(-s - 0.65, Math.sin(s * 0.4) * 0.28 - 0.15, 0.92, 1.12, Math.PI * 0.5);
   }
+}
+
+/**
+ * بيت خيالي قصصي صغير (أسقف باستيل، نوافذ ذهبية دافئة، مدخنة بسحيبات متحركة)
+ */
+function createFairytaleCottage(scene, { x, z, roofColor = '#f282b4', roofShade = '#d95c94', scale = 1.0, seed = 0 }) {
+  const g = new THREE.Group();
+  const baseY = getTerrainHeight(x, z) - 0.08;
+  g.position.set(x, baseY, z);
+  g.lookAt(0, baseY, 0);
+  g.scale.setScalar(scale);
+
+  const wallMat = new THREE.MeshStandardMaterial({ color: '#fff6ec', roughness: 0.72 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: '#fffdf9', roughness: 0.52 });
+  const woodMat = new THREE.MeshStandardMaterial({ color: '#b07b5a', roughness: 0.72 });
+  const glowWinMat = new THREE.MeshBasicMaterial({ color: '#ffe89c' });
+  const roofMat = new THREE.MeshStandardMaterial({
+    map: createRoofTexture(roofColor, roofShade),
+    roughness: 0.52,
+    emissive: roofColor,
+    emissiveIntensity: 0.06,
+  });
+
+  // منصة حجرية دائرية دافئة
+  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1.78, 1.95, 0.24, 18), new THREE.MeshStandardMaterial({ color: '#efe2d2', roughness: 0.8 }));
+  plinth.position.y = 0.12;
+  plinth.receiveShadow = true;
+  g.add(plinth);
+
+  // جدران مستديرة قصصية
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.56, 1.85, 18), wallMat);
+  body.position.y = 1.12;
+  body.castShadow = true;
+  body.receiveShadow = true;
+  g.add(body);
+
+  // سقف مخروطي قصصي بحافة كريمية وقمة ذهبية
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(2.05, 1.95, 20), roofMat);
+  roof.position.y = 2.86;
+  roof.castShadow = true;
+  g.add(roof);
+
+  const eave = new THREE.Mesh(new THREE.TorusGeometry(1.94, 0.11, 8, 24), trimMat);
+  eave.rotation.x = Math.PI * 0.5;
+  eave.position.y = 1.96;
+  g.add(eave);
+
+  const finial = new THREE.Mesh(
+    new THREE.SphereGeometry(0.16, 8, 8),
+    new THREE.MeshStandardMaterial({ color: '#f2c86b', roughness: 0.28, metalness: 0.45 })
+  );
+  finial.position.y = 3.88;
+  g.add(finial);
+
+  // باب خشبي مقوّس
+  const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.18, 0.16), trimMat);
+  doorFrame.position.set(0, 0.78, 1.46);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.06, 0.18), woodMat);
+  door.position.set(0, 0.74, 1.48);
+  const doorArch = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.18, 12), woodMat);
+  doorArch.rotation.x = Math.PI * 0.5;
+  doorArch.position.set(0, 1.24, 1.48);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), new THREE.MeshStandardMaterial({ color: '#f2c86b', metalness: 0.6 }));
+  knob.position.set(0.18, 0.78, 1.59);
+  g.add(doorFrame, door, doorArch, knob);
+
+  // نافذتان دائريتان متوهجتان + صندوق زهور صغير
+  [-0.95, 0.95].forEach((wx, idx) => {
+    const wa = idx === 0 ? -0.68 : 0.68;
+    const wg = new THREE.Group();
+    wg.position.set(Math.sin(wa) * 1.46, 1.28, Math.cos(wa) * 1.46);
+    wg.rotation.y = wa;
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.05, 6, 14), trimMat);
+    const glass = new THREE.Mesh(new THREE.CircleGeometry(0.26, 14), glowWinMat);
+    glass.position.z = 0.01;
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.14, 0.2), woodMat);
+    box.position.set(0, -0.34, 0.08);
+    wg.add(rim, glass, box);
+    ['#ff88ba', '#ffd966', '#c89cf5'].forEach((bc, bi) => {
+      const bf = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 6), new THREE.MeshBasicMaterial({ color: bc }));
+      bf.position.set((bi - 1) * 0.16, -0.24, 0.12);
+      wg.add(bf);
+    });
+    g.add(wg);
+  });
+
+  // مدخنة صغيرة تتصاعد منها سحيبات بيضاء خفيفة
+  const chim = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.95, 8), wallMat);
+  chim.position.set(0.75, 2.95, -0.25);
+  const chimRim = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.12, 8), trimMat);
+  chimRim.position.set(0.75, 3.44, -0.25);
+  g.add(chim, chimRim);
+
+  const puffMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.65 });
+  const puffGeo = new THREE.SphereGeometry(0.18, 8, 6);
+  const smoke = [0, 1, 2].map((i) => {
+    const m = new THREE.Mesh(puffGeo, puffMat.clone());
+    m.position.set(0.75, 3.6 + i * 0.45, -0.25);
+    g.add(m);
+    return { m, ph: seed + i * 0.34 };
+  });
+
+  scene.add(g);
+  return { g, smoke, glowWinMat };
+}
+
+function createSoftGardenLanterns(scene) {
+  const postMat = new THREE.MeshStandardMaterial({ color: '#fffaf4', roughness: 0.45 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: '#e5c176', roughness: 0.32, metalness: 0.45 });
+  const bulbMat = new THREE.MeshBasicMaterial({ color: '#fff3b8' });
+  const spots = [
+    [-3.7, -2.5], [3.7, -2.5],
+    [-3.9, 2.5], [3.9, 2.5],
+    [-2.4, -7.8], [2.4, -7.8],
+  ];
+  return spots.map(([x, z], i) => {
+    const g = new THREE.Group();
+    g.position.set(x, getTerrainHeight(x, z), z);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.068, 1.55, 8), postMat);
+    pole.position.y = 0.77;
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.1, 8), goldMat);
+    collar.position.y = 1.54;
+    const globe = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), bulbMat.clone());
+    globe.position.y = 1.7;
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.16, 8), postMat);
+    cap.position.y = 1.88;
+    g.add(pole, collar, globe, cap);
+    scene.add(g);
+    return { globe, ph: i * 1.1 };
+  });
+}
+
+function createGardenBench(x, z, rotY) {
+  const g = new THREE.Group();
+  g.position.set(x, getTerrainHeight(x, z), z);
+  g.rotation.y = rotY;
+  const whiteMat = new THREE.MeshStandardMaterial({ color: '#fffaf4', roughness: 0.48 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: '#ddb872', roughness: 0.36, metalness: 0.4 });
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.08, 0.42), whiteMat);
+  seat.position.y = 0.36;
+  const back = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.42, 0.07), whiteMat);
+  back.position.set(0, 0.62, -0.18);
+  back.rotation.x = -0.14;
+  [-0.5, 0.5].forEach((lx) => {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.36, 0.36), goldMat);
+    leg.position.set(lx, 0.18, 0);
+    g.add(leg);
+  });
+  g.add(seat, back);
+  g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return g;
+}
+
+function createGardenFountain(scene, x = 0, z = -8.3) {
+  const baseY = getTerrainHeight(x, z);
+  const g = new THREE.Group();
+  g.position.set(x, baseY, z);
+
+  const stoneMat = new THREE.MeshStandardMaterial({ color: '#fffaf4', roughness: 0.45 });
+  const waterMat = new THREE.MeshStandardMaterial({
+    color: '#88e6ff',
+    emissive: '#5ac8f0',
+    emissiveIntensity: 0.24,
+    roughness: 0.12,
+    metalness: 0.22,
+  });
+
+  const basin = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.25, 0.48, 20), stoneMat);
+  basin.position.y = 0.24;
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(1.3, 20), waterMat);
+  pool.rotation.x = -Math.PI * 0.5;
+  pool.position.y = 0.49;
+
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 1.05, 12), stoneMat);
+  col.position.y = 0.72;
+  const topBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.26, 0.26, 16), stoneMat);
+  topBowl.position.y = 1.25;
+  const topWater = new THREE.Mesh(new THREE.CircleGeometry(0.56, 16), waterMat);
+  topWater.rotation.x = -Math.PI * 0.5;
+  topWater.position.y = 1.39;
+
+  g.add(basin, pool, col, topBowl, topWater);
+
+  const dropGeo = new THREE.SphereGeometry(0.068, 6, 6);
+  const dropMat = new THREE.MeshBasicMaterial({ color: '#e6faff', transparent: true, opacity: 0.85 });
+  const drops = [];
+  for (let i = 0; i < 18; i += 1) {
+    const a = (i / 6) * Math.PI * 2;
+    const m = new THREE.Mesh(dropGeo, dropMat);
+    g.add(m);
+    drops.push({ m, a, ph: i / 18 });
+  }
+
+  scene.add(g);
+  return { drops };
 }
 
 function createPerimeterTree({ x, z, scale = 1, style = 'pink', seed = 0 }) {
@@ -389,70 +603,7 @@ function createPerimeterTree({ x, z, scale = 1, style = 'pink', seed = 0 }) {
   return { g, canopy, seed };
 }
 
-function createGardenBench(x, z, rotY) {
-  const g = new THREE.Group();
-  g.position.set(x, getTerrainHeight(x, z), z);
-  g.rotation.y = rotY;
-  const whiteMat = new THREE.MeshStandardMaterial({ color: '#fffaf4', roughness: 0.48 });
-  const goldMat = new THREE.MeshStandardMaterial({ color: '#ddb872', roughness: 0.36, metalness: 0.4 });
-  const seat = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.08, 0.42), whiteMat);
-  seat.position.y = 0.36;
-  const back = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.42, 0.07), whiteMat);
-  back.position.set(0, 0.62, -0.18);
-  back.rotation.x = -0.14;
-  [-0.5, 0.5].forEach((lx) => {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.36, 0.36), goldMat);
-    leg.position.set(lx, 0.18, 0);
-    g.add(leg);
-  });
-  g.add(seat, back);
-  g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  return g;
-}
-
-function createFloralArch(x, z, rotY = 0) {
-  const g = new THREE.Group();
-  g.position.set(x, getTerrainHeight(x, z) - 0.08, z);
-  g.rotation.y = rotY;
-
-  const pearlMat = new THREE.MeshStandardMaterial({ color: '#fffbf6', roughness: 0.42 });
-  const goldMat = new THREE.MeshStandardMaterial({ color: '#e6c684', roughness: 0.3, metalness: 0.48 });
-  const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-2.15, 0, 0),
-    new THREE.Vector3(-2.05, 1.95, 0),
-    new THREE.Vector3(-1.1, 3.2, 0),
-    new THREE.Vector3(0, 3.6, 0),
-    new THREE.Vector3(1.1, 3.2, 0),
-    new THREE.Vector3(2.05, 1.95, 0),
-    new THREE.Vector3(2.15, 0, 0),
-  ]);
-  g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 28, 0.095, 8, false), pearlMat));
-  const inner = new THREE.Mesh(new THREE.TubeGeometry(curve, 28, 0.045, 6, false), goldMat);
-  inner.position.z = 0.08;
-  g.add(inner);
-
-  const roseGeo = new THREE.DodecahedronGeometry(0.22, 1);
-  const leafGeo = new THREE.SphereGeometry(0.18, 7, 6);
-  const leafMat = new THREE.MeshStandardMaterial({ color: '#4fae55', roughness: 0.65 });
-  const rMats = ['#f26da2', '#ffd659', '#c28cf2', '#ffffff', '#ff98b6'].map(
-    (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.5, emissive: c, emissiveIntensity: 0.14 })
-  );
-  for (let i = 0; i <= 24; i += 1) {
-    const pt = curve.getPoint(i / 24);
-    const lf = new THREE.Mesh(leafGeo, leafMat);
-    lf.position.set(pt.x + Math.sin(i * 2) * 0.16, pt.y + Math.cos(i * 1.7) * 0.12, 0.1);
-    lf.scale.set(1.25, 0.6, 0.9);
-    g.add(lf);
-    const r = new THREE.Mesh(roseGeo, rMats[i % rMats.length]);
-    r.position.set(pt.x + Math.cos(i * 2.5) * 0.15, pt.y + Math.sin(i * 2.1) * 0.12, 0.18);
-    r.scale.setScalar(0.68 + (i % 3) * 0.14);
-    g.add(r);
-  }
-  return g;
-}
-
-function createGrassAndHedges(scene) {
-  // 14 شجيرة كوبية مزهرة لطيفة عند حدود الممرات والتلال
+function createGrassAndHedges(scene, cottageSpots) {
   const shrubGeo = new THREE.IcosahedronGeometry(1, 2);
   const sMats = ['#4fae56', '#67c75c', '#84d86b'].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 }));
   const bGeo = new THREE.SphereGeometry(0.16, 7, 6);
@@ -461,13 +612,13 @@ function createGrassAndHedges(scene) {
   );
   for (let i = 0; i < 14; i += 1) {
     const a = (i / 14) * Math.PI * 2 + 0.18;
-    const rad = 10.6 + (i % 2) * 1.1;
+    const rad = 11.4 + (i % 2) * 1.0;
     const x = Math.cos(a) * rad;
     const z = Math.sin(a) * rad;
-    if (z > 8.0 && Math.abs(x) < 3.8) continue;
+    if (cottageSpots.some((c) => Math.hypot(x - c.x, z - c.z) < 3.4)) continue;
     const sg = new THREE.Group();
     sg.position.set(x, getTerrainHeight(x, z) + 0.28, z);
-    const sc = 0.72 + (i % 3) * 0.18;
+    const sc = 0.7 + (i % 3) * 0.16;
     for (let k = 0; k < 2; k += 1) {
       const m = new THREE.Mesh(shrubGeo, sMats[(i + k) % sMats.length]);
       m.position.set((k - 0.5) * 0.5 * sc, 0, 0);
@@ -483,7 +634,6 @@ function createGrassAndHedges(scene) {
     scene.add(sg);
   }
 
-  // 800 نصل عشب متمايل حول الحديقة والتلال
   const maxGrass = 800;
   const bladeGeo = new THREE.ConeGeometry(0.052, 0.46, 4, 2);
   bladeGeo.translate(0, 0.23, 0);
@@ -504,8 +654,8 @@ function createGrassAndHedges(scene) {
     const x = (Math.random() - 0.5) * 28;
     const z = (Math.random() - 0.5) * 28;
     if (isInsidePond(x, z, 0.35)) continue;
-    // إبقاء الممرات المتعامدة نظيفة نسبيًا
     if (Math.abs(x) < 0.75 || Math.abs(z + 0.15) < 0.72) continue;
+    if (cottageSpots.some((c) => Math.hypot(x - c.x, z - c.z) < 2.2)) continue;
 
     const y = getTerrainHeight(x, z);
     const sy = 0.55 + Math.random() * 0.95;
@@ -530,397 +680,19 @@ function createGrassAndHedges(scene) {
   return { inst, meta, dummy };
 }
 
-function createFestiveArch(x, z, rotY = 0) {
-  const g = createFloralArch(x, z, rotY);
-  const bulbGeo = new THREE.SphereGeometry(0.085, 8, 8);
-  const bulbMat = new THREE.MeshBasicMaterial({ color: '#fff3b8' });
-  const bulbs = [];
-  const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-2.12, 0.25, 0.16),
-    new THREE.Vector3(-2.0, 1.98, 0.16),
-    new THREE.Vector3(-1.1, 3.22, 0.16),
-    new THREE.Vector3(0, 3.62, 0.16),
-    new THREE.Vector3(1.1, 3.22, 0.16),
-    new THREE.Vector3(2.0, 1.98, 0.16),
-    new THREE.Vector3(2.12, 0.25, 0.16),
-  ]);
-  const flagColors = ['#ff8ec0', '#c89cf5', '#ffe17d', '#9ee6d4', '#ffb899'];
-  const flagGeo = new THREE.ConeGeometry(0.14, 0.28, 3);
-  flagGeo.rotateX(Math.PI);
-
-  for (let i = 1; i < 12; i += 1) {
-    const pt = curve.getPoint(i / 12);
-    const bulb = new THREE.Mesh(bulbGeo, bulbMat.clone());
-    bulb.position.copy(pt).add(new THREE.Vector3(0, -0.14, 0.12));
-    g.add(bulb);
-    bulbs.push({ mesh: bulb, ph: i * 0.7 });
-
-    if (i >= 3 && i <= 9) {
-      const col = flagColors[i % flagColors.length];
-      const flag = new THREE.Mesh(
-        flagGeo,
-        new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.45, roughness: 0.55 })
-      );
-      flag.position.copy(pt).add(new THREE.Vector3(0, -0.34, 0.08));
-      g.add(flag);
-    }
-  }
-  return { g, bulbs };
-}
-
-function createEntranceRoseWalkway(scene, stoneMat) {
-  const bulbs = [];
-  // تمديد ممر الحجر الكريمي الجنوبي للدخول السينمائي (z = 11.2 -> 21.0)
-  const stepGeo = new THREE.CylinderGeometry(0.48, 0.54, 0.09, 12);
-  for (let z = 11.2; z <= 21.2; z += 1.05) {
-    const m = new THREE.Mesh(stepGeo, stoneMat);
-    m.position.set(Math.sin(z * 0.28) * 0.16, 0.025, z);
-    m.scale.set(1.38, 1, 0.92);
-    m.receiveShadow = true;
-    scene.add(m);
-  }
-
-  // قوسان مزهران مع أضواء وأعلام زينة باستيل على طول ممر الدخول
-  const archFar = createFestiveArch(0, 11.2, 0);
-  const archNear = createFestiveArch(0, 16.0, 0);
-  scene.add(archFar.g, archNear.g);
-  bulbs.push(...archFar.bulbs, ...archNear.bulbs);
-
-  // صفّان غنيّان من شجيرات الورود المتنوعة والفوانيس البيضاء على جانبي الممر
-  const shrubGeo = new THREE.IcosahedronGeometry(0.68, 1);
-  const leafMats = ['#4dad55', '#64c65c', '#7fd669'].map(
-    (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.78 })
-  );
-  const roseGeo = new THREE.DodecahedronGeometry(0.24, 1);
-  const roseColors = ['#f2649d', '#ff9ec4', '#b882f2', '#fff7fb', '#ffd75e', '#d69cf5'];
-  const roseMats = roseColors.map(
-    (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.45, emissive: c, emissiveIntensity: 0.14 })
-  );
-
-  const postMat = new THREE.MeshStandardMaterial({ color: '#fffaf5', roughness: 0.45 });
-  const lampBulbMat = new THREE.MeshBasicMaterial({ color: '#fff2b0' });
-
-  const zSpots = [11.9, 13.0, 14.1, 15.1, 16.8, 17.9, 19.0, 20.1];
-  zSpots.forEach((z, idx) => {
-    [-1, 1].forEach((side) => {
-      const bx = side * (2.15 + (idx % 2) * 0.35);
-      const bush = new THREE.Group();
-      bush.position.set(bx, 0.32, z);
-      const s = 0.85 + ((idx + (side > 0 ? 1 : 0)) % 3) * 0.18;
-      bush.scale.set(s * 1.12, s * 0.88, s * 1.12);
-
-      const foliage = new THREE.Mesh(shrubGeo, leafMats[(idx + (side > 0 ? 1 : 0)) % leafMats.length]);
-      foliage.castShadow = true;
-      bush.add(foliage);
-
-      for (let k = 0; k < 6; k += 1) {
-        const ang = (k / 6) * Math.PI * 2 + idx * 0.5;
-        const rose = new THREE.Mesh(roseGeo, roseMats[(idx * 2 + k + (side > 0 ? 2 : 0)) % roseMats.length]);
-        rose.position.set(Math.cos(ang) * 0.46, 0.24 + (k % 2) * 0.18, Math.sin(ang) * 0.42);
-        rose.scale.setScalar(0.75 + (k % 3) * 0.16);
-        bush.add(rose);
-      }
-      scene.add(bush);
-
-      // فوانيس حديقة بيضاء صغيرة دافئة على جانبي الممر
-      if (idx === 1 || idx === 5) {
-        const lp = new THREE.Group();
-        lp.position.set(side * 1.85, 0, z + 0.45);
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.08, 1.85, 8), postMat);
-        pole.position.y = 0.92;
-        const globe = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), lampBulbMat.clone());
-        globe.position.y = 1.94;
-        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.16, 8), postMat);
-        cap.position.y = 2.12;
-        lp.add(pole, globe, cap);
-        scene.add(lp);
-        bulbs.push({ mesh: globe, ph: idx + side });
-      }
-    });
-  });
-
-  return { bulbs };
-}
-
-function createFairytaleFerrisWheel(scene, x = -10.6, z = -13.2) {
-  const baseY = getTerrainHeight(x, z) - 0.15;
-  const g = new THREE.Group();
-  g.position.set(x, baseY, z);
-  g.rotation.y = 0.42;
-
-  const creamMat = new THREE.MeshStandardMaterial({ color: '#fff8f2', roughness: 0.42 });
-  const goldMat = new THREE.MeshStandardMaterial({ color: '#e6be72', roughness: 0.3, metalness: 0.48 });
-  const pinkMat = new THREE.MeshStandardMaterial({ color: '#f68ec0', roughness: 0.42, emissive: '#f68ec0', emissiveIntensity: 0.12 });
-
-  // قاعدة ودعامتان على شكل A
-  const platform = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.9, 0.34, 16), creamMat);
-  platform.position.y = 0.17;
-  g.add(platform);
-
-  const hubY = 4.55;
-  [-0.55, 0.55].forEach((sz) => {
-    [-1.4, 1.4].forEach((sx) => {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 4.9, 8), creamMat);
-      leg.position.set(sx * 0.55, hubY * 0.5, sz);
-      leg.rotation.z = sx > 0 ? 0.28 : -0.28;
-      g.add(leg);
-    });
-  });
-
-  const rotor = new THREE.Group();
-  rotor.position.y = hubY;
-  const R = 3.15;
-
-  // حلقتان مزدوجتان + إطارات مضيئة
-  [-0.42, 0.42].forEach((rz) => {
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.085, 8, 32), pinkMat);
-    rim.position.z = rz;
-    rotor.add(rim);
-    const innerRim = new THREE.Mesh(new THREE.TorusGeometry(R * 0.62, 0.055, 6, 24), goldMat);
-    innerRim.position.z = rz;
-    rotor.add(innerRim);
-  });
-
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 1.25, 14), goldMat);
-  hub.rotation.x = Math.PI * 0.5;
-  rotor.add(hub);
-
-  const gondolaColors = ['#ff85b8', '#c190f5', '#ffd85e', '#98e2d2', '#ffb294', '#a8d5ff', '#ff9ec8', '#d2a8f7'];
-  const gondolas = [];
-  const lights = [];
-  const bulbGeo = new THREE.SphereGeometry(0.095, 7, 6);
-  const bulbMat = new THREE.MeshBasicMaterial({ color: '#fff3ba' });
-
-  for (let i = 0; i < 8; i += 1) {
-    const a = (i / 8) * Math.PI * 2;
-    const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, R * 2, 6), goldMat);
-    spoke.rotation.z = a;
-    rotor.add(spoke);
-
-    const cx = Math.cos(a) * R;
-    const cy = Math.sin(a) * R;
-
-    const bulb = new THREE.Mesh(bulbGeo, bulbMat.clone());
-    bulb.position.set(cx, cy, 0.5);
-    rotor.add(bulb);
-    lights.push({ mesh: bulb, ph: i * 0.8 });
-
-    const gPiv = new THREE.Group();
-    gPiv.position.set(cx, cy, 0);
-
-    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.9, 6), goldMat);
-    bar.rotation.x = Math.PI * 0.5;
-    gPiv.add(bar);
-
-    const carMat = new THREE.MeshStandardMaterial({
-      color: gondolaColors[i],
-      roughness: 0.38,
-      emissive: gondolaColors[i],
-      emissiveIntensity: 0.14,
-    });
-    const car = new THREE.Mesh(new THREE.SphereGeometry(0.46, 12, 10), carMat);
-    car.position.y = -0.44;
-    car.scale.set(0.95, 1.05, 0.95);
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.24, 10), creamMat);
-    roof.position.y = 0.04;
-    gPiv.add(car, roof);
-
-    rotor.add(gPiv);
-    gondolas.push(gPiv);
-  }
-
-  g.add(rotor);
-  scene.add(g);
-  return { rotor, gondolas, lights };
-}
-
-function createFairytaleCarousel(scene, x = 10.6, z = -12.8) {
-  const baseY = getTerrainHeight(x, z) - 0.15;
-  const g = new THREE.Group();
-  g.position.set(x, baseY, z);
-
-  const creamMat = new THREE.MeshStandardMaterial({ color: '#fffaf4', roughness: 0.44 });
-  const goldMat = new THREE.MeshStandardMaterial({ color: '#e6be72', roughness: 0.28, metalness: 0.5 });
-  const pinkMat = new THREE.MeshStandardMaterial({ color: '#f584b7', roughness: 0.44, emissive: '#f584b7', emissiveIntensity: 0.1 });
-  const lilacMat = new THREE.MeshStandardMaterial({ color: '#c496f5', roughness: 0.44, emissive: '#c496f5', emissiveIntensity: 0.1 });
-
-  // المنصة الدائرية
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(2.85, 3.05, 0.46, 20), creamMat);
-  base.position.y = 0.23;
-  base.receiveShadow = true;
-  g.add(base);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(2.86, 0.08, 8, 28), goldMat);
-  rim.rotation.x = Math.PI * 0.5;
-  rim.position.y = 0.45;
-  g.add(rim);
-
-  const spinner = new THREE.Group();
-  // العمود المركزي
-  const core = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.52, 3.4, 14), goldMat);
-  core.position.y = 2.1;
-  spinner.add(core);
-
-  // السقف المخروطي المخطط بنعومة بالوردي والموف والأبيض (بدون أي نتوءات)
-  const roofY = 3.7;
-  const roofH = 1.95;
-  const roofCanvas = document.createElement('canvas');
-  roofCanvas.width = 512;
-  roofCanvas.height = 128;
-  const rctx = roofCanvas.getContext('2d');
-  const stripeCols = ['#ff8cc0', '#fffaf5', '#c89cf5', '#fffaf5'];
-  const stripeCount = 16;
-  const sw = roofCanvas.width / stripeCount;
-  for (let s = 0; s < stripeCount; s += 1) {
-    rctx.fillStyle = stripeCols[s % stripeCols.length];
-    rctx.fillRect(s * sw, 0, sw + 1, roofCanvas.height);
-  }
-  const roofTex = new THREE.CanvasTexture(roofCanvas);
-  roofTex.colorSpace = THREE.SRGBColorSpace;
-  const canopyMat = new THREE.MeshStandardMaterial({
-    map: roofTex,
-    roughness: 0.42,
-    emissive: '#ffdfee',
-    emissiveIntensity: 0.14,
-  });
-  const canopy = new THREE.Mesh(new THREE.ConeGeometry(3.05, roofH, 32), canopyMat);
-  canopy.position.y = roofY + roofH * 0.5;
-  spinner.add(canopy);
-  const valance = new THREE.Mesh(new THREE.TorusGeometry(3.02, 0.1, 8, 32), goldMat);
-  valance.rotation.x = Math.PI * 0.5;
-  valance.position.y = roofY + 0.05;
-  spinner.add(valance);
-  const spire = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), goldMat);
-  spire.position.y = roofY + roofH + 0.14;
-  spinner.add(spire);
-
-  // أضواء احتفالية على حافة السقف
-  const lights = [];
-  const bulbGeo = new THREE.SphereGeometry(0.09, 7, 6);
-  const bulbMat = new THREE.MeshBasicMaterial({ color: '#fff3ba' });
-  for (let i = 0; i < 12; i += 1) {
-    const a = (i / 12) * Math.PI * 2;
-    const b = new THREE.Mesh(bulbGeo, bulbMat.clone());
-    b.position.set(Math.cos(a) * 2.98, roofY + 0.04, Math.sin(a) * 2.98);
-    spinner.add(b);
-    lights.push({ mesh: b, ph: i * 0.6 });
-  }
-
-  // 6 أعمدة ذهبية و6 خيول كرتونية باستيل لطيفة تتمايل صعودًا وهبوطًا
-  const ponyColors = ['#ffd6e8', '#ffffff', '#e6d4ff', '#fff0b8', '#d2f5ec', '#ffe0cc'];
-  const ponies = [];
-  for (let i = 0; i < 6; i += 1) {
-    const a = (i / 6) * Math.PI * 2;
-    const px = Math.cos(a) * 2.08;
-    const pz = Math.sin(a) * 2.08;
-
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 3.3, 6), goldMat);
-    pole.position.set(px, 2.05, pz);
-    spinner.add(pole);
-
-    const pg = new THREE.Group();
-    pg.position.set(px, 1.45, pz);
-    pg.rotation.y = -a + Math.PI * 0.5;
-    const pMat = new THREE.MeshStandardMaterial({ color: ponyColors[i], roughness: 0.48 });
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.44, 5, 8), pMat);
-    body.rotation.x = Math.PI * 0.5;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 8), pMat);
-    head.position.set(0, 0.28, 0.34);
-    const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.26), i % 2 === 0 ? pinkMat : lilacMat);
-    saddle.position.set(0, 0.18, 0);
-    pg.add(body, head, saddle);
-    spinner.add(pg);
-    ponies.push({ pg, ph: i * 1.1 });
-  }
-
-  g.add(spinner);
-  scene.add(g);
-  return { spinner, ponies, lights };
-}
-
-function createGardenFountain(scene, x = 0, z = -8.3) {
-  const baseY = getTerrainHeight(x, z);
-  const g = new THREE.Group();
-  g.position.set(x, baseY, z);
-
-  const stoneMat = new THREE.MeshStandardMaterial({ color: '#fffaf4', roughness: 0.45 });
-  const waterMat = new THREE.MeshStandardMaterial({
-    color: '#88e6ff',
-    emissive: '#5ac8f0',
-    emissiveIntensity: 0.24,
-    roughness: 0.12,
-    metalness: 0.22,
-  });
-
-  const basin = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.25, 0.48, 20), stoneMat);
-  basin.position.y = 0.24;
-  const pool = new THREE.Mesh(new THREE.CircleGeometry(1.3, 20), waterMat);
-  pool.rotation.x = -Math.PI * 0.5;
-  pool.position.y = 0.49;
-
-  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 1.05, 12), stoneMat);
-  col.position.y = 0.72;
-  const topBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.26, 0.26, 16), stoneMat);
-  topBowl.position.y = 1.25;
-  const topWater = new THREE.Mesh(new THREE.CircleGeometry(0.56, 16), waterMat);
-  topWater.rotation.x = -Math.PI * 0.5;
-  topWater.position.y = 1.39;
-
-  g.add(basin, pool, col, topBowl, topWater);
-
-  // قطرات ماء متألقة تصعد وتتساقط في أقواس ناعمة
-  const dropGeo = new THREE.SphereGeometry(0.068, 6, 6);
-  const dropMat = new THREE.MeshBasicMaterial({ color: '#e6faff', transparent: true, opacity: 0.85 });
-  const drops = [];
-  for (let i = 0; i < 18; i += 1) {
-    const a = (i / 6) * Math.PI * 2;
-    const m = new THREE.Mesh(dropGeo, dropMat);
-    g.add(m);
-    drops.push({ m, a, ph: (i / 18) });
-  }
-
-  scene.add(g);
-  return { drops };
-}
-
-function createFestiveLightGarlands(scene) {
-  const bulbs = [];
-  const bulbGeo = new THREE.SphereGeometry(0.09, 7, 6);
-  const bulbMat = new THREE.MeshBasicMaterial({ color: '#fff3ba' });
-  const wireMat = new THREE.MeshBasicMaterial({ color: '#e6c69c', transparent: true, opacity: 0.55 });
-
-  const spans = [
-    [new THREE.Vector3(-8.4, 3.8, -10.8), new THREE.Vector3(-2.1, 3.55, -10.8)],
-    [new THREE.Vector3(2.1, 3.55, -10.8), new THREE.Vector3(8.4, 3.8, -10.8)],
-  ];
-  spans.forEach(([p0, p2], si) => {
-    const mid = p0.clone().lerp(p2, 0.5);
-    mid.y -= 0.72;
-    const curve = new THREE.QuadraticBezierCurve3(p0, mid, p2);
-    scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.02, 5, false), wireMat));
-    for (let i = 1; i < 9; i += 1) {
-      const b = new THREE.Mesh(bulbGeo, bulbMat.clone());
-      b.position.copy(curve.getPoint(i / 9)).add(new THREE.Vector3(0, -0.06, 0));
-      scene.add(b);
-      bulbs.push({ mesh: b, ph: si * 2 + i * 0.75 });
-    }
-  });
-  return bulbs;
-}
-
 export function createGardenEnvironment(scene) {
-  scene.fog = new THREE.FogExp2('#f6edf8', 0.0046);
+  scene.fog = new THREE.FogExp2('#f6eef9', 0.0042);
   scene.background = new THREE.Color('#d2ecff');
 
-  // إضاءة نهارية ربيعية مشرقة تمنح المنظور الجوي وممر الورود وضوحًا وعمقًا رائعين
-  scene.add(new THREE.HemisphereLight('#fffaf5', '#4b9e4b', 1.16));
+  scene.add(new THREE.HemisphereLight('#fffaf5', '#4b9e4b', 1.18));
 
   const sun = new THREE.DirectionalLight('#fff2d6', 1.38);
-  sun.position.set(16, 28, 16);
+  sun.position.set(16, 30, 18);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.camera.near = 4;
-  sun.shadow.camera.far = 75;
-  const sd = 22;
+  sun.shadow.camera.far = 78;
+  const sd = 24;
   sun.shadow.camera.left = -sd;
   sun.shadow.camera.right = sd;
   sun.shadow.camera.top = sd;
@@ -929,13 +701,12 @@ export function createGardenEnvironment(scene) {
   scene.add(sun);
 
   const rim = new THREE.DirectionalLight('#ebd2ff', 0.56);
-  rim.position.set(-14, 12, -16);
+  rim.position.set(-14, 14, -16);
   scene.add(rim);
 
   scene.add(createAerialSky());
   const clouds = createFluffyClouds(scene);
 
-  // أرضية الحديقة الكبيرة المتدرجة كتلال دائرية خضراء
   const terrainGeo = new THREE.PlaneGeometry(66, 66, 76, 76);
   terrainGeo.rotateX(-Math.PI / 2);
   const tp = terrainGeo.attributes.position;
@@ -955,44 +726,38 @@ export function createGardenEnvironment(scene) {
     roughness: 0.7,
   });
 
-  // البركة والجسر المقوس والممرات
   const pond = createCentralPondAndBridge(scene, stoneMat);
   createParkPathways(scene, stoneMat);
-
-  // ممر الورود السينمائي للدخول من الجنوب + القوس الشمالي المزيّن بالأضواء
-  const walkway = createEntranceRoseWalkway(scene, stoneMat);
-  const northArch = createFestiveArch(0, -10.8, 0);
-  scene.add(northArch.g);
-  const garlandBulbs = createFestiveLightGarlands(scene);
-  const allBulbs = [...walkway.bulbs, ...northArch.bulbs, ...garlandBulbs];
-
-  // لمسات الملاهي الخيالية والنافورة في الخلفية (لا تحجب أي زهرة أو اسم)
-  const ferris = createFairytaleFerrisWheel(scene, -7.8, -12.6);
-  const carousel = createFairytaleCarousel(scene, 7.8, -12.6);
   const fountain = createGardenFountain(scene, 0, -8.3);
-  allBulbs.push(...ferris.lights, ...carousel.lights);
+  const lanterns = createSoftGardenLanterns(scene);
 
-  // 3 مقاعد حديقة بيضاء لطيفة
+  // 4 بيوت خيالية قصصية صغيرة على أطراف الحديقة (دون حجب أي زهرة أو اسم)
+  const cottageDefs = [
+    { x: -9.0, z: -9.2, roofColor: '#f282b4', roofShade: '#d95c94', scale: 1.04, seed: 0.0 },
+    { x: 9.0, z: -9.0, roofColor: '#b789f2', roofShade: '#9160d6', scale: 1.02, seed: 1.7 },
+    { x: -9.6, z: 2.2, roofColor: '#f8be86', roofShade: '#e09658', scale: 0.96, seed: 3.1 },
+    { x: 9.6, z: 2.0, roofColor: '#8ad8c4', roofShade: '#5eb8a2', scale: 0.96, seed: 4.5 },
+  ];
+  const cottages = cottageDefs.map((def) => createFairytaleCottage(scene, def));
+
+  // مقاعد حديقة بيضاء لطيفة
   scene.add(createGardenBench(-4.2, -0.15, Math.PI * 0.5));
   scene.add(createGardenBench(4.2, -0.15, -Math.PI * 0.5));
   scene.add(createGardenBench(0, -6.1, 0));
 
-  // أشجار قصصية تحيط بمحيط الحديقة (مفتوحة أمام ممر الورود الجنوبي وأمام العجلة والدوامة!)
+  // أشجار قصصية محيطية متناغمة ومفتوحة أمام البيوت الخيالية والمجال الجنوبي
   const treeStyles = ['pink', 'green', 'lilac', 'yellow', 'pink', 'green', 'lilac', 'pink'];
   const trees = [];
   for (let i = 0; i < 16; i += 1) {
     const a = (i / 16) * Math.PI * 2 + 0.14;
-    const rad = 12.8 + (i % 3) * 1.25;
+    const rad = 13.4 + (i % 3) * 1.15;
     const x = Math.cos(a) * rad;
     const z = Math.sin(a) * rad;
-    // فتح مجال ممر الورود الجنوبي
-    if (z > 8.5 && Math.abs(x) < 5.6) continue;
-    // إبقاء العجلة الدوارة والدوامة مكشوفتين بوضوح في الخلفية
-    if (Math.hypot(x + 7.8, z + 12.6) < 6.4) continue;
-    if (Math.hypot(x - 7.8, z + 12.6) < 6.4) continue;
+    if (z > 9.5 && Math.abs(x) < 6.0) continue;
+    if (cottageDefs.some((c) => Math.hypot(x - c.x, z - c.z) < 4.6)) continue;
     const t = createPerimeterTree({
       x, z,
-      scale: 1.05 + (i % 3) * 0.18,
+      scale: 1.06 + (i % 3) * 0.16,
       style: treeStyles[i % treeStyles.length],
       seed: i * 1.3,
     });
@@ -1000,7 +765,7 @@ export function createGardenEnvironment(scene) {
     trees.push(t);
   }
 
-  const grass = createGrassAndHedges(scene);
+  const grass = createGrassAndHedges(scene, cottageDefs);
 
   return {
     update(time) {
@@ -1014,33 +779,24 @@ export function createGardenEnvironment(scene) {
         t.canopy.rotation.z = Math.sin(time * 0.72 + t.seed) * 0.028;
         t.canopy.rotation.x = Math.cos(time * 0.55 + t.seed) * 0.015;
       });
-
-      // دوران العجلة الدوارة وثبات الكبائن عموديًا
-      ferris.rotor.rotation.z = time * 0.28;
-      ferris.gondolas.forEach((gp) => {
-        gp.rotation.z = -ferris.rotor.rotation.z;
+      cottages.forEach((c) => {
+        c.smoke.forEach((p) => {
+          const u = (time * 0.32 + p.ph) % 1;
+          p.m.position.y = 3.55 + u * 1.65;
+          p.m.position.x = 0.75 + Math.sin(u * Math.PI * 2 + p.ph) * 0.18;
+          p.m.scale.setScalar(0.55 + u * 0.95);
+          p.m.material.opacity = (1 - u) * 0.58;
+        });
       });
-
-      // دوران دوامة الخيل وتمايل الخيول
-      carousel.spinner.rotation.y = time * 0.55;
-      carousel.ponies.forEach((p) => {
-        p.pg.position.y = 1.45 + Math.sin(time * 3.1 + p.ph) * 0.24;
+      lanterns.forEach((l) => {
+        l.globe.scale.setScalar(0.9 + Math.sin(time * 2.6 + l.ph) * 0.1);
       });
-
-      // حركة أقواس ماء النافورة
       fountain.drops.forEach((d) => {
         const u = (time * 0.95 + d.ph) % 1;
         const r = u * 1.15;
         const y = 1.42 + Math.sin(u * Math.PI) * 0.85 - u * 0.85;
         d.m.position.set(Math.cos(d.a) * r, y, Math.sin(d.a) * r);
-        const s = 0.7 + Math.sin(u * Math.PI) * 0.55;
-        d.m.scale.setScalar(s);
-      });
-
-      // تلألؤ ناعم للأضواء الاحتفالية
-      allBulbs.forEach((b) => {
-        const pulse = 0.85 + Math.sin(time * 3.2 + b.ph) * 0.15;
-        b.mesh.scale.setScalar(pulse);
+        d.m.scale.setScalar(0.7 + Math.sin(u * Math.PI) * 0.55);
       });
 
       const { inst, meta, dummy } = grass;

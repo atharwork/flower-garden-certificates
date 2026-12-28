@@ -89,23 +89,23 @@
       <span id="garden-hint-text">اسحبي للتجول • اضغطي على زهرتك</span>
     </div>
 
-    <!-- الترحيب اللطيف مع بقاء ممر الورود والنحلة ظاهرين بوضوح خلفه -->
-    <section id="intro-overlay" class="intro-overlay" aria-label="رسالة الترحيب">
-      <button id="skip-intro-btn" class="skip-intro-btn" type="button">تخطي</button>
+    <!-- هالة ضوئية شفافة جدًا تتوهج لحظة العبور عبر قلب زهرة الدخول -->
+    <div id="portal-glow-veil" class="portal-glow-veil" aria-hidden="true"></div>
 
-      <div class="intro-card">
-        <h1 id="intro-title" class="intro-title">أهلًا بكِ في حديقتك الجميلة!</h1>
-        <p id="intro-body" class="intro-body">
-          ابحثي عن اسمك بين الورود والأزهار، واضغطي على زهرتك لتشاهدي شهادتك.
-        </p>
-        <button id="enter-garden-btn" class="primary-pill-btn" type="button">
-          <span id="enter-btn-text">ادخلي إلى الحديقة</span>
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M19 12H5"></path>
-            <path d="m11 6-6 6 6 6"></path>
-          </svg>
-        </button>
+    <!-- واجهة زهرة الدخول الخفيفة (الزهرة ثلاثية الأبعاد نفسها هي بوابة الدخول) -->
+    <section id="portal-overlay" class="portal-overlay" aria-label="زهرة الدخول">
+      <div class="portal-top-note">
+        <span id="intro-title" class="portal-title">أهلًا بكِ في حديقتك الجميلة</span>
+        <span id="intro-body" class="portal-subtitle">اضغطي على الزهرة لتبدئي رحلتك</span>
       </div>
+      <button id="skip-intro-btn" class="skip-intro-btn" type="button">تخطي</button>
+      <button id="portal-cta-btn" class="portal-cta-btn" type="button" aria-label="ابدئي رحلتك">
+        <span id="portal-cta-text">ابدئي رحلتك</span>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 12H5"></path>
+          <path d="m11 6-6 6 6 6"></path>
+        </svg>
+      </button>
     </section>
 
     <!-- نافذة الشهادة المدرسية الرسمية (A4 أفقي بمساحة واسعة وواضحة) -->
